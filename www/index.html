@@ -1,0 +1,2824 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#060d18" id="metaThemeColor" />
+<meta name="mobile-web-app-capable" content="yes" />
+<title>Щупальца: Бионика</title>
+<style>
+  :root {
+    --bg: #060d18;
+    --bg-grad-1: #0b192c;
+    --bg-grad-2: #040912;
+    --surface: rgba(13, 25, 42, 0.92);
+    --surface-solid: #0d192a;
+    --surface-2: rgba(22, 39, 64, 0.85);
+    --border: rgba(88, 166, 210, 0.22);
+    --text: #e8f4fc;
+    --text-muted: #8aa7be;
+    --accent: #14e6d2;
+    --accent-dim: rgba(20, 230, 210, 0.16);
+    --enemy: #ff5c3c;
+    --enemy-dim: rgba(255, 92, 60, 0.16);
+    --gold: #fbbf24;
+    --gold-dim: rgba(251, 191, 36, 0.18);
+    --purple: #b77cff;
+    --shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  [data-theme="light"] {
+    --bg: #eef4f7;
+    --bg-grad-1: #f7fbfd;
+    --bg-grad-2: #dde9ef;
+    --surface: rgba(255, 255, 255, 0.94);
+    --surface-solid: #ffffff;
+    --surface-2: rgba(232, 241, 246, 0.95);
+    --border: rgba(22, 72, 102, 0.16);
+    --text: #0f2233;
+    --text-muted: #4f6b80;
+    --accent: #009c91;
+    --accent-dim: rgba(0, 156, 145, 0.13);
+    --enemy: #d94326;
+    --enemy-dim: rgba(217, 67, 38, 0.13);
+    --gold: #c98200;
+    --gold-dim: rgba(201, 130, 0, 0.15);
+    --purple: #7c3aed;
+    --shadow: 0 10px 28px rgba(15, 34, 51, 0.14);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, var(--bg-grad-1), var(--bg-grad-2));
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    touch-action: manipulation;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  /* Compact Top HUD */
+  .hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    flex-shrink: 0;
+    z-index: 10;
+  }
+
+  .score-pill {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    border: 1.5px solid transparent;
+    background: var(--surface-2);
+    min-width: 72px;
+    transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+  }
+  .score-pill.p0.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 14px var(--accent-dim);
+  }
+  .score-pill.p1.active {
+    border-color: var(--enemy);
+    box-shadow: 0 0 14px var(--enemy-dim);
+  }
+  .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dot.p0 { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .dot.p1 { background: var(--enemy); box-shadow: 0 0 8px var(--enemy); }
+  .score-val {
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .score-lbl {
+    font-size: 10px;
+    color: var(--text-muted);
+    line-height: 1.1;
+  }
+
+  .status-center {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .status-main {
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .status-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .badge-emerg {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 99px;
+    font-size: 10px;
+    font-weight: 700;
+    background: var(--gold-dim);
+    color: var(--gold);
+    border: 1px solid var(--gold);
+    margin-top: 2px;
+  }
+
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.12s, background 0.15s;
+  }
+  .icon-btn:active { transform: scale(0.93); }
+
+  /* Canvas Arena */
+  .arena-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  /* Advisor Banner (Dedicated Strip — NEVER overlaps canvas) */
+  .advisor-strip {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    background: var(--surface);
+    border-top: 1px solid var(--gold);
+    flex-shrink: 0;
+    z-index: 9;
+  }
+  .advisor-strip.show { display: flex; }
+  .advisor-text {
+    flex: 1;
+    font-size: 12px;
+    line-height: 1.3;
+    color: var(--text);
+  }
+  .advisor-text b { color: var(--gold); }
+
+  /* Bottom Action Bar */
+  .bottom-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 12px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    flex-shrink: 0;
+    min-height: 58px;
+    z-index: 10;
+  }
+
+  .btn {
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.12s, background 0.15s, opacity 0.15s;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.95); }
+  .btn:disabled { opacity: 0.4; pointer-events: none; }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #0fb3c4);
+    color: #04131c;
+    border-color: transparent;
+    box-shadow: 0 4px 16px var(--accent-dim);
+  }
+  [data-theme="light"] .btn-primary { color: #ffffff; }
+  .btn-strike {
+    flex: 1;
+    max-width: 220px;
+    background: linear-gradient(135deg, #14e6d2, #00b4d8);
+    color: #03151e;
+    border: none;
+    font-size: 15px;
+    box-shadow: 0 4px 18px rgba(20, 230, 210, 0.35);
+  }
+  .btn-strike.p1-turn {
+    background: linear-gradient(135deg, #ff6b4a, #f59e0b);
+    color: #1f0a04;
+    box-shadow: 0 4px 18px rgba(255, 107, 74, 0.35);
+  }
+  .btn-gold {
+    background: var(--gold-dim);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .btn-split {
+    flex: 1;
+    max-width: 190px;
+    border-width: 1.5px;
+  }
+  .btn-split.recommended {
+    border-color: var(--gold);
+    box-shadow: 0 0 12px var(--gold-dim);
+  }
+  .btn-sm {
+    height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+    border-radius: 9px;
+  }
+  .btn-nav {
+    width: 46px;
+    padding: 0;
+    font-size: 17px;
+  }
+
+  /* Overlay Modals (Start Menu / Pause / Rules / Game Over) */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 8, 16, 0.72);
+    backdrop-filter: blur(10px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .overlay.open { display: flex; }
+
+  .card {
+    width: 100%;
+    max-width: 400px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    background: var(--surface-solid);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .logo-title {
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .logo-title h1 {
+    margin: 0;
+    font-size: 23px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    background: linear-gradient(90deg, var(--accent), var(--enemy));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .logo-title p {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .sec-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--text-muted);
+    margin: 14px 0 7px;
+  }
+
+  .seg-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .seg-btn {
+    height: 38px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .seg-btn.active {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+    color: var(--accent);
+  }
+
+  .row-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+  .row-between span { font-size: 13px; font-weight: 600; }
+
+  .vol-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+  .vol-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+    height: 6px;
+  }
+
+  .eq-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 12px;
+    width: 14px;
+    margin-left: 4px;
+  }
+  .eq-bars i {
+    display: block;
+    width: 3px;
+    background: var(--accent);
+    border-radius: 2px;
+    height: 3px;
+  }
+  .eq-bars.playing i:nth-child(1) { animation: eq1 0.8s infinite alternate; }
+  .eq-bars.playing i:nth-child(2) { animation: eq2 0.6s infinite alternate; }
+  .eq-bars.playing i:nth-child(3) { animation: eq3 0.9s infinite alternate; }
+  @keyframes eq1 { from { height: 3px; } to { height: 11px; } }
+  @keyframes eq2 { from { height: 9px; } to { height: 3px; } }
+  @keyframes eq3 { from { height: 4px; } to { height: 12px; } }
+
+  .menu-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .menu-actions .btn { width: 100%; height: 44px; font-size: 14px; }
+
+  .rules-list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+  .rules-list li { margin-bottom: 8px; }
+  .rules-list b { color: var(--accent); }
+
+  .gameover-banner {
+    text-align: center;
+    padding: 6px 0 12px;
+  }
+  .gameover-icon { font-size: 40px; margin-bottom: 6px; }
+  .gameover-title { font-size: 21px; font-weight: 900; margin: 0 0 4px; }
+  .gameover-desc { font-size: 13px; color: var(--text-muted); margin: 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top HUD -->
+  <header class="hud">
+    <div class="score-pill p0 active" id="pill0">
+      <div class="dot p0"></div>
+      <div>
+        <div class="score-val" id="score0">9</div>
+        <div class="score-lbl" id="lbl0">Левиафан</div>
+      </div>
+    </div>
+
+    <div class="status-center">
+      <div class="status-main" id="statusMain">Ход Левиафана</div>
+      <div class="status-sub" id="statusSub">Тапните клетку со свечением</div>
+      <div class="badge-emerg" id="emergBadge" style="display:none;">⚡ Аварийный +1 рикошет</div>
+    </div>
+
+    <div class="score-pill p1" id="pill1">
+      <div class="dot p1"></div>
+      <div>
+        <div class="score-val" id="score1">9</div>
+        <div class="score-lbl" id="lbl1">Сколопендра</div>
+      </div>
+    </div>
+
+    <button class="icon-btn" id="btnMenu" aria-label="Меню">☰</button>
+  </header>
+
+  <!-- Canvas Arena -->
+  <main class="arena-wrap" id="arenaWrap">
+    <canvas id="canvas"></canvas>
+  </main>
+
+  <!-- Advisor Dedicated Strip -->
+  <div class="advisor-strip" id="advisorStrip">
+    <div class="advisor-text" id="advisorText"></div>
+    <button class="btn btn-gold btn-sm" id="btnApplyHint">▶ Ход</button>
+    <button class="btn btn-sm" id="btnCloseHint">✕</button>
+  </div>
+
+  <!-- Bottom Action Bar -->
+  <footer class="bottom-bar" id="bottomBar"></footer>
+</div>
+
+<!-- Start / Pause Menu Overlay -->
+<div class="overlay open" id="menuOverlay">
+  <div class="card">
+    <div class="logo-title">
+      <h1>ЩУПАЛЬЦА: БИОНИКА</h1>
+      <p>Гекс-стратегия • 91 клетка • Чистая тактика</p>
+    </div>
+
+    <div class="sec-label">Соперник</div>
+    <div class="seg-grid" id="modeGrid">
+      <button class="seg-btn" data-mode="novice">Новичок</button>
+      <button class="seg-btn" data-mode="tactician">Тактик</button>
+      <button class="seg-btn" data-mode="predator">Хищник (3-ply)</button>
+      <button class="seg-btn" data-mode="pvp">Вдвоём</button>
+    </div>
+
+    <div class="sec-label">Оформление</div>
+    <div class="seg-grid" id="themeGrid">
+      <button class="seg-btn" data-theme-val="dark">🌙 Глубина</button>
+      <button class="seg-btn" data-theme-val="light">☀️ Чашка Петри</button>
+    </div>
+
+    <div class="sec-label">Аудио</div>
+    <div class="row-between">
+      <span>🔊 Звуки атаки</span>
+      <button class="btn btn-sm" id="btnSfxToggle">ВКЛ</button>
+    </div>
+    <div class="row-between">
+      <span>🎵 Био-эмбиент <span class="eq-bars" id="eqBars"><i></i><i></i><i></i></span></span>
+      <button class="btn btn-sm" id="btnMusicToggle">ВКЛ</button>
+    </div>
+    <div class="vol-row">
+      <span style="font-size:12px;color:var(--text-muted)">Громкость</span>
+      <input type="range" id="musicVol" min="0" max="100" value="45" />
+    </div>
+
+    <div class="menu-actions">
+      <button class="btn btn-primary" id="btnStartResume">▶ Начать игру</button>
+      <button class="btn" id="btnNewFromMenu" style="display:none;">↻ Начать заново</button>
+      <button class="btn" id="btnOpenRules">? Правила и управление</button>
+    </div>
+  </div>
+</div>
+
+<!-- Rules Overlay -->
+<div class="overlay" id="rulesOverlay">
+  <div class="card">
+    <div class="logo-title">
+      <h1>ПРАВИЛА ИГРЫ</h1>
+      <p>Чистая тактика • 91 гекс</p>
+    </div>
+    <ul class="rules-list">
+      <li><b>Цель:</b> уничтожить вражеский организм. Клетка-одиночка не выживает — организм гибнет, если в нём осталось меньше <b>2 клеток</b>.</li>
+      <li><b>Выстрел и 1 рикошет:</b> стреляйте из любой своей клетки в одном из 6 направлений. До встречи с врагом щупальце может <b>1 раз</b> отразиться от стены под 60° (удар ровно в вершину угла запрещён).</li>
+      <li><b>Пробитие и рассечение:</b> задев врага, лезвие летит строго прямо до стены или своей клетки. Если враг распался на части, выживает только <b>самая большая</b> (при равенстве выбирает жертва).</li>
+      <li><b>Откат и Ко:</b> щупальце втягивается назад, пока между ним и выжившим врагом не останется минимум 1 пустая клетка. Повторять уже бывшую позицию нельзя.</li>
+      <li><b>Анти-пат:</b> если при 1 рикошете нет ни одного хода, на этот ход автоматически открывается <b>⚡ аварийный +1 рикошет</b>. В глухом тупике побеждает большая биомасса.</li>
+      <li><b>Управление на телефоне:</b> тапните светящуюся клетку — прицел зафиксируется. Листайте направления кнопками <b>◀ / ▶</b> (или свайпом от клетки), затем нажмите <b>⚔ Ударить</b>.</li>
+    </ul>
+    <div class="menu-actions">
+      <button class="btn btn-primary" id="btnCloseRules">Понятно</button>
+    </div>
+  </div>
+</div>
+
+<!-- Game Over Overlay -->
+<div class="overlay" id="gameOverOverlay">
+  <div class="card">
+    <div class="gameover-banner">
+      <div class="gameover-icon" id="goIcon">🏆</div>
+      <h2 class="gameover-title" id="goTitle">Победа!</h2>
+      <p class="gameover-desc" id="goDesc"></p>
+    </div>
+    <div class="menu-actions">
+      <button class="btn btn-primary" id="btnPlayAgain">↻ Сыграть ещё раз</button>
+      <button class="btn" id="btnGoMenu">☰ В меню</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+   * 1. PREFERENCES & PERSISTENCE
+   * ========================================================= */
+  const PREFS_KEY = 'tentacles_bionic_prefs_v1';
+  const defaultPrefs = {
+    theme: 'dark',
+    mode: 'tactician',
+    sfx: true,
+    music: true,
+    musicVol: 0.45
+  };
+  let prefs = { ...defaultPrefs };
+  try {
+    const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+    prefs = { ...defaultPrefs, ...saved };
+  } catch (_) {}
+
+  function savePrefs() {
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) {}
+  }
+
+  function applyTheme(t) {
+    prefs.theme = t;
+    document.documentElement.setAttribute('data-theme', t);
+    const meta = document.getElementById('metaThemeColor');
+    if (meta) meta.setAttribute('content', t === 'light' ? '#eef4f7' : '#060d18');
+    savePrefs();
+    syncMenuUI();
+  }
+
+  function haptic(ms) {
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {}
+  }
+
+  /* =========================================================
+   * 2. AUDIO ENGINE (SFX + GENERATIVE D DORIAN AMBIENT)
+   * ========================================================= */
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  const SFX = {
+    click() {
+      if (!prefs.sfx) return;
+      const ctx = ensureAudio(); if (!ctx) return;
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(520, t);
+      o.frequency.exponentialRampToValueAtTime(860, t + 0.055);
+      g.gain.setValueAtTime(0.08, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+      o.connect(g).connect(ctx.destination);
+      o.start(t); o.stop(t + 0.065);
+    },
+    launch() {
+      if (!prefs.sfx) return;
+      const ctx = ensureAudio(); if (!ctx) return;
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sawtooth';
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(320, t);
+      f.frequency.exponentialRampToValueAtTime(1450, t + 0.18);
+      o.frequency.setValueAtTime(140, t);
+      o.frequency.exponentialRampToValueAtTime(420, t + 0.16);
+      g.gain.setValueAtTime(0.11, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      o.connect(f).connect(g).connect(ctx.destination);
+      o.start(t); o.stop(t + 0.23);
+    },
+    bounce() {
+      if (!prefs.sfx) return;
+      const ctx = ensureAudio(); if (!ctx) return;
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(1280, t);
+      o.frequency.exponentialRampToValueAtTime(640, t + 0.14);
+      g.gain.setValueAtTime(0.14, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      o.connect(g).connect(ctx.destination);
+      o.start(t); o.stop(t + 0.17);
+      haptic(14);
+    },
+    slice() {
+      if (!prefs.sfx) return;
+      const ctx = ensureAudio(); if (!ctx) return;
+      const t = ctx.currentTime;
+      const bufLen = Math.floor(ctx.sampleRate * 0.11);
+      const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(1800, t);
+      f.frequency.exponentialRampToValueAtTime(420, t + 0.11);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.16, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+      src.connect(f).connect(g).connect(ctx.destination);
+      src.start(t);
+      haptic(20);
+    },
+    dissolve() {
+      if (!prefs.sfx) return;
+      const ctx = ensureAudio(); if (!ctx) return;
+      const t = ctx.currentTime;
+      [340, 260, 190].forEach((freq, idx) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq, t + idx * 0.05);
+        o.frequency.exponentialRampToValueAtTime(freq * 0.55, t + idx * 0.05 + 0.16);
+        g.gain.setValueAtTime(0.09, t + idx * 0.05);
+        g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.05 + 0.17);
+        o.connect(g).connect(ctx.destination);
+        o.start(t + idx * 0.05);
+        o.stop(t + idx * 0.05 + 0.18);
+      });
+      haptic([18, 25, 22]);
+    },
+    win(isGood) {
+      if (!prefs.sfx) return;
+      const ctx = ensureAudio(); if (!ctx) return;
+      const t = ctx.currentTime;
+      const notes = isGood ? [293.66, 369.99, 440, 587.33] : [293.66, 261.63, 220, 174.61];
+      notes.forEach((n, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(n, t + i * 0.09);
+        g.gain.setValueAtTime(0.12, t + i * 0.09);
+        g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.09 + 0.45);
+        o.connect(g).connect(ctx.destination);
+        o.start(t + i * 0.09);
+        o.stop(t + i * 0.09 + 0.48);
+      });
+    }
+  };
+
+  const Music = {
+    started: false,
+    master: null,
+    timer: null,
+    step: 0,
+    scale: [146.83, 164.81, 174.61, 220.00, 246.94, 261.63, 293.66, 329.63, 349.23, 440.00, 523.25],
+    start() {
+      if (!prefs.music) return;
+      const ctx = ensureAudio(); if (!ctx) return;
+      if (this.started) {
+        this.applyVolume();
+        return;
+      }
+      this.started = true;
+      this.master = ctx.createGain();
+      this.master.gain.value = prefs.musicVol * 0.28;
+      this.master.connect(ctx.destination);
+      this.tick();
+      this.timer = setInterval(() => this.tick(), 1450);
+      syncMenuUI();
+    },
+    stop() {
+      if (this.timer) { clearInterval(this.timer); this.timer = null; }
+      this.started = false;
+      if (this.master && audioCtx) {
+        this.master.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.15);
+      }
+      syncMenuUI();
+    },
+    applyVolume() {
+      if (this.master && audioCtx) {
+        const v = prefs.music ? prefs.musicVol * 0.28 : 0.0001;
+        this.master.gain.setTargetAtTime(v, audioCtx.currentTime, 0.12);
+      }
+    },
+    tick() {
+      if (!prefs.music || !audioCtx || !this.master || audioCtx.state !== 'running') return;
+      const t = audioCtx.currentTime;
+      const tense = (state && (state.phase === 'CHOOSE_SPLIT' || state.p0.size <= 3 || state.p1.size <= 3));
+      // Warm pad chord every 4 beats
+      if (this.step % 4 === 0) {
+        const root = (this.step % 8 === 0) ? 73.42 : 87.31; // D2 / F2
+        [root, root * 1.5, root * 2.0].forEach((freq, i) => {
+          const o = audioCtx.createOscillator();
+          const f = audioCtx.createBiquadFilter();
+          const g = audioCtx.createGain();
+          o.type = i === 0 ? 'sine' : 'triangle';
+          o.frequency.value = freq;
+          f.type = 'lowpass';
+          f.frequency.value = tense ? 540 : 380;
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(i === 0 ? 0.24 : 0.10, t + 1.4);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 5.6);
+          o.connect(f).connect(g).connect(this.master);
+          o.start(t); o.stop(t + 5.8);
+        });
+      }
+      // Glassy aquatic droplet note
+      if (Math.random() < (tense ? 0.85 : 0.62)) {
+        const freq = this.scale[Math.floor(Math.random() * this.scale.length)] * (Math.random() < 0.35 ? 2 : 1);
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq, t + 0.08);
+        g.gain.setValueAtTime(0.001, t + 0.08);
+        g.gain.linearRampToValueAtTime(0.11, t + 0.14);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + 1.55);
+        o.connect(g).connect(this.master);
+        o.start(t + 0.08); o.stop(t + 1.6);
+      }
+      // Subtle deep heartbeat when tense
+      if (tense) {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(64, t);
+        o.frequency.exponentialRampToValueAtTime(38, t + 0.18);
+        g.gain.setValueAtTime(0.22, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+        o.connect(g).connect(this.master);
+        o.start(t); o.stop(t + 0.24);
+      }
+      this.step++;
+    }
+  };
+
+  function wakeAudio() {
+    ensureAudio();
+    if (prefs.music && !Music.started) Music.start();
+  }
+
+  /* =========================================================
+   * 3. HEX GEOMETRY & CORE RULES (91 HEXES, PURE TACTICS)
+   * ========================================================= */
+  const R = 5;
+  const MIN_ALIVE = 2;
+  const SQRT3 = Math.sqrt(3);
+  const HEX_DIRS = [
+    [1, 0, -1],
+    [1, -1, 0],
+    [0, -1, 1],
+    [-1, 0, 1],
+    [-1, 1, 0],
+    [0, 1, -1]
+  ];
+
+  const keyOf = (q, r) => `${q},${r}`;
+  const parseKey = (k) => {
+    const i = k.indexOf(',');
+    const q = parseInt(k.slice(0, i), 10);
+    const r = parseInt(k.slice(i + 1), 10);
+    return [q, r, -q - r];
+  };
+  const inBounds = (q, r, s) => Math.max(Math.abs(q), Math.abs(r), Math.abs(s)) <= R;
+
+  const BOARD_KEYS = [];
+  const BOARD_COORDS = new Map();
+  for (let q = -R; q <= R; q++) {
+    for (let r = -R; r <= R; r++) {
+      const s = -q - r;
+      if (Math.abs(s) <= R) {
+        const k = keyOf(q, r);
+        BOARD_KEYS.push(k);
+        BOARD_COORDS.set(k, [q, r, s]);
+      }
+    }
+  }
+
+  function initialSets() {
+    const p0 = new Set();
+    const p1 = new Set();
+    for (const k of BOARD_KEYS) {
+      const [q, r] = BOARD_COORDS.get(k);
+      if (q >= -R && q <= -R + 2 && r >= R - 2 && r <= R) p0.add(k);
+      if (q >= R - 2 && q <= R && r >= -R && r <= -R + 2) p1.add(k);
+    }
+    return { p0, p1 };
+  }
+
+  function reflectHex(d, outQ, outR, outS) {
+    const [dq, dr, ds] = d;
+    if ((outQ ? 1 : 0) + (outR ? 1 : 0) + (outS ? 1 : 0) !== 1) return null;
+    if (outQ) return [-dq, -ds, -dr];
+    if (outR) return [-ds, -dr, -dq];
+    return [-dr, -dq, -ds];
+  }
+
+  function traceRay(startKey, dirIdx, own, enemy, maxBounces) {
+    let [q, r, s] = BOARD_COORDS.get(startKey);
+    let [dq, dr, ds] = HEX_DIRS[dirIdx];
+    let nq = q + dq, nr = r + dr, ns = s + ds;
+    if (!inBounds(nq, nr, ns)) return null;
+    let nk = keyOf(nq, nr);
+    if (own.has(nk)) return null;
+
+    const path = [nk];
+    const bounceIndices = [];
+    let hitEnemy = enemy.has(nk);
+    let bounces = 0;
+    q = nq; r = nr; s = ns;
+
+    const visited = new Set([`${q},${r},${dq},${dr}`]);
+    while (true) {
+      nq = q + dq; nr = r + dr; ns = s + ds;
+      if (inBounds(nq, nr, ns)) {
+        nk = keyOf(nq, nr);
+        if (own.has(nk)) {
+          if (hitEnemy) break;
+          return null;
+        }
+        q = nq; r = nr; s = ns;
+        path.push(nk);
+        if (enemy.has(nk)) hitEnemy = true;
+      } else {
+        if (hitEnemy) break;
+        if (bounces >= maxBounces) return null;
+        const nd = reflectHex([dq, dr, ds], Math.abs(nq) > R, Math.abs(nr) > R, Math.abs(ns) > R);
+        if (!nd) return null;
+        [dq, dr, ds] = nd;
+        bounces++;
+        bounceIndices.push(path.length - 1);
+        const st = `${q},${r},${dq},${dr}`;
+        if (visited.has(st)) return null;
+        visited.add(st);
+      }
+    }
+    if (!hitEnemy) return null;
+    return { startKey, dirIdx, path, bounces, bounceIndices };
+  }
+
+  function getComponents(cellSet) {
+    const unvisited = new Set(cellSet);
+    const comps = [];
+    while (unvisited.size > 0) {
+      const first = unvisited.values().next().value;
+      unvisited.delete(first);
+      const comp = new Set([first]);
+      const queue = [first];
+      while (queue.length > 0) {
+        const cur = queue.shift();
+        const [q, r] = BOARD_COORDS.get(cur);
+        for (const [dq, dr] of HEX_DIRS) {
+          const nk = keyOf(q + dq, r + dr);
+          if (unvisited.has(nk)) {
+            unvisited.delete(nk);
+            comp.add(nk);
+            queue.push(nk);
+          }
+        }
+      }
+      comps.push(comp);
+    }
+    return comps;
+  }
+
+  function computeRetreat(path, survivingEnemy) {
+    const forbidden = new Set(survivingEnemy);
+    for (const ek of survivingEnemy) {
+      const [q, r] = BOARD_COORDS.get(ek);
+      for (const [dq, dr] of HEX_DIRS) forbidden.add(keyOf(q + dq, r + dr));
+    }
+    const kept = [];
+    for (const k of path) {
+      if (forbidden.has(k)) break;
+      kept.push(k);
+    }
+    return kept;
+  }
+
+  function posKey(p0, p1, turn) {
+    const a = Array.from(p0).sort().join(';');
+    const b = Array.from(p1).sort().join(';');
+    return `${turn}|${a}|${b}`;
+  }
+
+  function analyzeMove(own, enemy, ray) {
+    const hitCells = [];
+    const remEnemy = new Set(enemy);
+    for (const k of ray.path) {
+      if (remEnemy.has(k)) {
+        remEnemy.delete(k);
+        hitCells.push(k);
+      }
+    }
+    if (remEnemy.size < MIN_ALIVE) {
+      return {
+        ...ray,
+        hitCells,
+        remEnemy,
+        instantWin: true,
+        bestComps: [],
+        cutCells: Array.from(remEnemy),
+        keptDefault: ray.path.slice()
+      };
+    }
+    const comps = getComponents(remEnemy);
+    let maxSz = 0;
+    for (const c of comps) if (c.size > maxSz) maxSz = c.size;
+    if (maxSz < MIN_ALIVE) {
+      return {
+        ...ray,
+        hitCells,
+        remEnemy,
+        instantWin: true,
+        bestComps: [],
+        cutCells: Array.from(remEnemy),
+        keptDefault: ray.path.slice()
+      };
+    }
+    const bestComps = comps.filter(c => c.size === maxSz);
+    // Stable sort of tied components (left-to-right, top-to-bottom)
+    bestComps.sort((a, b) => {
+      const ca = compCenter(a), cb = compCenter(b);
+      return (ca.x - cb.x) || (ca.y - cb.y);
+    });
+    const surviving = bestComps[0];
+    const cutCells = [];
+    if (bestComps.length === 1) {
+      for (const k of remEnemy) if (!surviving.has(k)) cutCells.push(k);
+    } else {
+      const inBest = new Set();
+      bestComps.forEach(c => c.forEach(k => inBest.add(k)));
+      for (const k of remEnemy) if (!inBest.has(k)) cutCells.push(k);
+    }
+    const keptDefault = computeRetreat(ray.path, surviving);
+    return {
+      ...ray,
+      hitCells,
+      remEnemy,
+      instantWin: false,
+      bestComps,
+      cutCells,
+      keptDefault
+    };
+  }
+
+  function applyOutcome(own, analysis, chosenCompIdx = 0) {
+    if (analysis.instantWin) {
+      return { newOwn: new Set([...own, ...analysis.path]), newEnemy: new Set(), kept: analysis.path, won: true };
+    }
+    const surv = analysis.bestComps[chosenCompIdx] || analysis.bestComps[0];
+    const kept = computeRetreat(analysis.path, surv);
+    return { newOwn: new Set([...own, ...kept]), newEnemy: new Set(surv), kept, won: false };
+  }
+
+  function generateLegalMoves(p0, p1, turn, seenSet) {
+    const own = turn === 0 ? p0 : p1;
+    const enemy = turn === 0 ? p1 : p0;
+
+    function collect(maxBounces) {
+      const list = [];
+      for (const cell of own) {
+        for (let d = 0; d < 6; d++) {
+          const ray = traceRay(cell, d, own, enemy, maxBounces);
+          if (!ray) continue;
+          const info = analyzeMove(own, enemy, ray);
+          if (!info.instantWin && info.bestComps.length === 1) {
+            const out = applyOutcome(own, info, 0);
+            const np0 = turn === 0 ? out.newOwn : out.newEnemy;
+            const np1 = turn === 0 ? out.newEnemy : out.newOwn;
+            if (seenSet.has(posKey(np0, np1, 1 - turn))) continue;
+          }
+          list.push(info);
+        }
+      }
+      return list;
+    }
+
+    const normal = collect(1);
+    if (normal.length > 0) return { moves: normal, emergency: false };
+    const emerg = collect(2);
+    if (emerg.length > 0) return { moves: emerg, emergency: true };
+    return { moves: [], emergency: false };
+  }
+
+  /* =========================================================
+   * 4. 3-PLY ALPHA-BETA AI & ADVISOR
+   * ========================================================= */
+  function countBridges(cells) {
+    let thin = 0;
+    for (const k of cells) {
+      const [q, r] = BOARD_COORDS.get(k);
+      let n = 0;
+      for (const [dq, dr] of HEX_DIRS) if (cells.has(keyOf(q + dq, r + dr))) n++;
+      if (n <= 1) thin++;
+    }
+    return thin;
+  }
+
+  function evalStatic(p0, p1, forPlayer) {
+    const own = forPlayer === 0 ? p0 : p1;
+    const enemy = forPlayer === 0 ? p1 : p0;
+    if (enemy.size < MIN_ALIVE) return 100000;
+    if (own.size < MIN_ALIVE) return -100000;
+    const mat = own.size * 10 - enemy.size * 13.5;
+    const shape = -countBridges(own) * 0.45 + countBridges(enemy) * 0.35;
+    return mat + shape;
+  }
+
+  function quickPickVictimComp(own, analysis, turn, seenSet) {
+    if (analysis.bestComps.length <= 1) return 0;
+    let bestIdx = 0, bestScore = -1e18;
+    for (let i = 0; i < analysis.bestComps.length; i++) {
+      const out = applyOutcome(own, analysis, i);
+      const np0 = turn === 0 ? out.newOwn : out.newEnemy;
+      const np1 = turn === 0 ? out.newEnemy : out.newOwn;
+      const resp = generateLegalMoves(np0, np1, 1 - turn, seenSet);
+      let sc = resp.moves.length * 2.5 - out.newOwn.size * 1.4;
+      if (resp.moves.some(m => m.instantWin)) sc += 50000;
+      if (resp.moves.length === 0) sc -= 5000;
+      if (sc > bestScore) { bestScore = sc; bestIdx = i; }
+    }
+    return bestIdx;
+  }
+
+  function alphabeta(p0, p1, turn, depth, alpha, beta, rootPlayer, seenSet) {
+    const gen = generateLegalMoves(p0, p1, turn, seenSet);
+    if (gen.moves.length === 0) {
+      const diff = (rootPlayer === 0 ? p0.size - p1.size : p1.size - p0.size);
+      if (diff > 0) return 80000 + diff * 100;
+      if (diff < 0) return -80000 + diff * 100;
+      return 0;
+    }
+    if (depth === 0) {
+      const base = evalStatic(p0, p1, rootPlayer);
+      const mob = (turn === rootPlayer ? 1 : -1) * Math.min(gen.moves.length, 15) * 0.65;
+      return base + mob;
+    }
+
+    const own = turn === 0 ? p0 : p1;
+    const maximizing = (turn === rootPlayer);
+
+    // Order moves
+    const ordered = gen.moves.map(m => {
+      if (m.instantWin) return { m, quick: 99999, ci: 0 };
+      const ci = m.bestComps.length > 1 ? quickPickVictimComp(own, m, turn, seenSet) : 0;
+      const out = applyOutcome(own, m, ci);
+      const qsc = out.newOwn.size * 10 - out.newEnemy.size * 14;
+      return { m, quick: qsc, ci, out };
+    });
+    ordered.sort((a, b) => b.quick - a.quick);
+    const limit = depth >= 3 ? 11 : (depth === 2 ? 12 : 14);
+    const slice = ordered.slice(0, limit);
+
+    if (maximizing) {
+      let best = -1e18;
+      for (const item of slice) {
+        if (item.m.instantWin) return 100000 + depth * 500;
+        const out = item.out;
+        const np0 = turn === 0 ? out.newOwn : out.newEnemy;
+        const np1 = turn === 0 ? out.newEnemy : out.newOwn;
+        const pk = posKey(np0, np1, 1 - turn);
+        if (seenSet.has(pk)) continue;
+        seenSet.add(pk);
+        const val = alphabeta(np0, np1, 1 - turn, depth - 1, alpha, beta, rootPlayer, seenSet);
+        seenSet.delete(pk);
+        if (val > best) best = val;
+        if (best > alpha) alpha = best;
+        if (alpha >= beta) break;
+      }
+      return best === -1e18 ? -90000 : best;
+    } else {
+      let best = 1e18;
+      for (const item of slice) {
+        if (item.m.instantWin) return -100000 - depth * 500;
+        const out = item.out;
+        const np0 = turn === 0 ? out.newOwn : out.newEnemy;
+        const np1 = turn === 0 ? out.newEnemy : out.newOwn;
+        const pk = posKey(np0, np1, 1 - turn);
+        if (seenSet.has(pk)) continue;
+        seenSet.add(pk);
+        const val = alphabeta(np0, np1, 1 - turn, depth - 1, alpha, beta, rootPlayer, seenSet);
+        seenSet.delete(pk);
+        if (val < best) best = val;
+        if (best < beta) beta = best;
+        if (alpha >= beta) break;
+      }
+      return best === 1e18 ? 90000 : best;
+    }
+  }
+
+  function findBestMove(p0, p1, turn, seenSet, depth = 3, noise = 0) {
+    const gen = generateLegalMoves(p0, p1, turn, seenSet);
+    if (gen.moves.length === 0) return null;
+    const winMove = gen.moves.find(m => m.instantWin);
+    if (winMove) return { move: winMove, score: 100000, reason: 'Решающий удар — уничтожает противника!' };
+
+    const own = turn === 0 ? p0 : p1;
+    const scored = gen.moves.map(m => {
+      const ci = m.bestComps.length > 1 ? quickPickVictimComp(own, m, turn, seenSet) : 0;
+      const out = applyOutcome(own, m, ci);
+      return { m, ci, out, quick: out.newOwn.size * 10 - out.newEnemy.size * 14 };
+    }).sort((a, b) => b.quick - a.quick);
+
+    if (depth === 1) {
+      // Novice: pick among top 4 with noise
+      const pool = scored.slice(0, Math.min(4, scored.length));
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      return { move: pick.m, score: pick.quick, reason: '' };
+    }
+
+    const cands = scored.slice(0, depth >= 3 ? 13 : 12);
+    const localSeen = new Set(seenSet);
+    let best = null;
+    let bestVal = -1e18;
+
+    for (const item of cands) {
+      const out = item.out;
+      const np0 = turn === 0 ? out.newOwn : out.newEnemy;
+      const np1 = turn === 0 ? out.newEnemy : out.newOwn;
+      const pk = posKey(np0, np1, 1 - turn);
+      if (localSeen.has(pk)) continue;
+      localSeen.add(pk);
+      const val = alphabeta(np0, np1, 1 - turn, depth - 1, -1e18, 1e18, turn, localSeen);
+      localSeen.delete(pk);
+      const vn = val + (noise > 0 ? (Math.random() * 2 - 1) * noise : 0);
+      if (vn > bestVal) {
+        bestVal = vn;
+        best = { move: item.m, score: val, out };
+      }
+    }
+    if (!best) best = { move: cands[0].m, score: 0, out: cands[0].out };
+
+    // Craft short human explanation
+    const m = best.move;
+    const parts = [];
+    if (best.score >= 50000) parts.push('ведёт к форсированной победе');
+    else {
+      const totalDmg = m.hitCells.length + m.cutCells.length;
+      if (m.bestComps.length > 1) parts.push(`делит врага поровну (${m.bestComps[0].size}+${m.bestComps[1].size})`);
+      else if (m.cutCells.length > 0) parts.push(`отсекает ${m.cutCells.length} кл. (всего −${totalDmg})`);
+      else parts.push(`снимает ${m.hitCells.length} кл.`);
+      if (m.bounces > 0) parts.push(m.bounces === 2 ? 'двойной рикошет' : 'рикошет');
+      if (best.out.kept.length > 0) parts.push(`прирост +${best.out.kept.length}`);
+    }
+    best.reason = parts.join(', ');
+    return best;
+  }
+
+  function findBestSplitChoice(pending, seenSet) {
+    const victim = 1 - pending.attacker;
+    const ownAtk = pending.attacker === 0 ? state.p0 : state.p1;
+    const localSeen = new Set(seenSet);
+    let bestIdx = 0;
+    let bestVal = -1e18;
+    const details = [];
+
+    for (let i = 0; i < pending.analysis.bestComps.length; i++) {
+      const out = applyOutcome(ownAtk, pending.analysis, i);
+      const np0 = pending.attacker === 0 ? out.newOwn : out.newEnemy;
+      const np1 = pending.attacker === 0 ? out.newEnemy : out.newOwn;
+      const gen = generateLegalMoves(np0, np1, victim, localSeen);
+      const val = alphabeta(np0, np1, victim, 2, -1e18, 1e18, victim, localSeen);
+      details.push({ idx: i, val, replies: gen.moves.length, atkGrow: out.kept.length, hasWin: gen.moves.some(m => m.instantWin) });
+      if (val > bestVal) { bestVal = val; bestIdx = i; }
+    }
+    const d = details[bestIdx];
+    const lbl = SPLIT_LABELS[bestIdx] || `#${bestIdx + 1}`;
+    let reason = `часть ${lbl}: `;
+    if (d.hasWin) reason += 'даёт мгновенный победный контрудар!';
+    else reason += `${d.replies} отв. ходов, враг вырастет лишь на +${d.atkGrow}`;
+    return { idx: bestIdx, reason };
+  }
+
+  /* =========================================================
+   * 5. GAME STATE & FLOW
+   * ========================================================= */
+  const SPLIT_LABELS = ['А', 'Б', 'В', 'Г'];
+  const SPLIT_COLORS = ['#b77cff', '#38bdf8', '#f472b6', '#a3e635'];
+
+  let state = null;
+  let historyStack = [];
+  let gameStarted = false;
+
+  // Selection & Aiming State (Mobile-friendly Tap-Lock-Strike + Drag-to-Aim)
+  let selectedCell = null;        // currently selected own cell key
+  let cellMoves = [];             // legal moves starting from selectedCell
+  let lockedMoveIdx = -1;         // locked direction index inside cellMoves
+  let hoverSplitIdx = -1;
+  let hintData = null;            // { type: 'move'|'split', move?, splitIdx?, reason }
+
+  // Drag-to-aim tracking
+  let pointerDown = false;
+  let dragStartCell = null;
+  let dragStartPos = null;
+  let dragMoved = false;
+
+  // Visual Effects & Animations
+  let activeAnim = null;
+  let particles = [];
+  let puddles = [];
+  let sparks = [];
+  let winceTimer = [0, 0];
+  let blinkState = [0, 0];
+  let nextBlink = [2.4, 3.6];
+  let cursorWorld = { x: 0, y: 0, active: false };
+  let aiTimer = null;
+
+  function createFreshState() {
+    const { p0, p1 } = initialSets();
+    const seen = new Set([posKey(p0, p1, 0)]);
+    const gen = generateLegalMoves(p0, p1, 0, seen);
+    return {
+      p0, p1,
+      turn: 0,
+      moveNum: 1,
+      seen,
+      legalMoves: gen.moves,
+      emergency: gen.emergency,
+      phase: 'PLAY', // PLAY | ANIMATING | CHOOSE_SPLIT | GAMEOVER
+      pendingSplit: null,
+      aiThinking: false,
+      winner: null,
+      winReason: ''
+    };
+  }
+
+  function cloneState(st) {
+    return {
+      p0: new Set(st.p0),
+      p1: new Set(st.p1),
+      turn: st.turn,
+      moveNum: st.moveNum,
+      seen: new Set(st.seen),
+      legalMoves: st.legalMoves,
+      emergency: st.emergency,
+      phase: 'PLAY',
+      pendingSplit: null,
+      aiThinking: false,
+      winner: null,
+      winReason: ''
+    };
+  }
+
+  function isHumanTurn() {
+    if (!state || state.phase !== 'PLAY') return false;
+    if (prefs.mode === 'pvp') return true;
+    return state.turn === 0;
+  }
+
+  function isHumanSplitVictim() {
+    if (!state || state.phase !== 'CHOOSE_SPLIT' || !state.pendingSplit) return false;
+    if (prefs.mode === 'pvp') return true;
+    return (1 - state.pendingSplit.attacker) === 0;
+  }
+
+  function startNewGame(closeMenu = true) {
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    state = createFreshState();
+    historyStack = [];
+    selectedCell = null;
+    cellMoves = [];
+    lockedMoveIdx = -1;
+    hoverSplitIdx = -1;
+    hintData = null;
+    activeAnim = null;
+    particles = [];
+    puddles = [];
+    sparks = [];
+    gameStarted = true;
+    if (closeMenu) closeAllOverlays();
+    updateUI();
+  }
+
+  function undoMove() {
+    if (historyStack.length === 0 || activeAnim) return;
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    state = historyStack.pop();
+    const gen = generateLegalMoves(state.p0, state.p1, state.turn, state.seen);
+    state.legalMoves = gen.moves;
+    state.emergency = gen.emergency;
+    selectedCell = null;
+    cellMoves = [];
+    lockedMoveIdx = -1;
+    hoverSplitIdx = -1;
+    hintData = null;
+    SFX.click();
+    updateUI();
+  }
+
+  function executeMove(analysis) {
+    if (!state || state.phase !== 'PLAY') return;
+    if (isHumanTurn()) {
+      historyStack.push(cloneState(state));
+      if (historyStack.length > 30) historyStack.shift();
+    }
+    const attacker = state.turn;
+    const own = attacker === 0 ? state.p0 : state.p1;
+    selectedCell = null;
+    cellMoves = [];
+    lockedMoveIdx = -1;
+    hintData = null;
+    state.aiThinking = false;
+    state.phase = 'ANIMATING';
+
+    SFX.launch();
+    activeAnim = {
+      type: 'STRIKE',
+      attacker,
+      analysis,
+      startTime: performance.now(),
+      duration: Math.max(260, Math.min(540, analysis.path.length * 42)),
+      triggeredBounces: new Set(),
+      slicedCells: new Set()
+    };
+    updateUI();
+  }
+
+  function onStrikeComplete(anim) {
+    const { attacker, analysis } = anim;
+    const victim = 1 - attacker;
+    const own = attacker === 0 ? state.p0 : state.p1;
+    const enemy = attacker === 0 ? state.p1 : state.p0;
+
+    // Remove hit cells visually immediately if not yet
+    for (const hk of analysis.hitCells) {
+      if (!anim.slicedCells.has(hk)) {
+        spawnBioBurst(hk, victim, 10);
+      }
+    }
+
+    if (analysis.instantWin) {
+      for (const ck of analysis.cutCells) spawnBioBurst(ck, victim, 8);
+      if (analysis.cutCells.length > 0) SFX.dissolve();
+      const out = applyOutcome(own, analysis, 0);
+      if (attacker === 0) { state.p0 = out.newOwn; state.p1 = out.newEnemy; }
+      else { state.p1 = out.newOwn; state.p0 = out.newEnemy; }
+      activeAnim = null;
+      finishGame(attacker, `${attacker === 0 ? 'Левиафан' : 'Сколопендра'} уничтожил противника!`);
+      return;
+    }
+
+    if (analysis.bestComps.length > 1) {
+      // Equal split!
+      const victimIsHuman = (prefs.mode === 'pvp') || (victim === 0);
+      if (victimIsHuman) {
+        // Remove destroyed cells from visual body while keeping tied comps separated
+        state.phase = 'CHOOSE_SPLIT';
+        state.aiThinking = false;
+        state.pendingSplit = { attacker, analysis };
+        hoverSplitIdx = -1;
+        activeAnim = null;
+        haptic(25);
+        updateUI();
+        return;
+      } else {
+        // AI picks best component
+        const idx = quickPickVictimComp(own, analysis, attacker, state.seen);
+        startRetractAndCommit(attacker, analysis, idx);
+        return;
+      }
+    }
+
+    startRetractAndCommit(attacker, analysis, 0);
+  }
+
+  function chooseSplitComponent(idx) {
+    if (!state || state.phase !== 'CHOOSE_SPLIT' || !state.pendingSplit) return;
+    const { attacker, analysis } = state.pendingSplit;
+    if (idx < 0 || idx >= analysis.bestComps.length) return;
+    SFX.click();
+    state.pendingSplit = null;
+    hoverSplitIdx = -1;
+    hintData = null;
+    startRetractAndCommit(attacker, analysis, idx);
+  }
+
+  function startRetractAndCommit(attacker, analysis, chosenCompIdx) {
+    const victim = 1 - attacker;
+    const own = attacker === 0 ? state.p0 : state.p1;
+    const surv = analysis.bestComps[chosenCompIdx] || analysis.bestComps[0];
+    const dissolved = [];
+    for (const k of analysis.remEnemy) {
+      if (!surv.has(k)) dissolved.push(k);
+    }
+    if (dissolved.length > 0) {
+      SFX.dissolve();
+      dissolved.forEach(k => spawnBioBurst(k, victim, 9));
+    }
+
+    const out = applyOutcome(own, analysis, chosenCompIdx);
+    // Update victim immediately so dissolved chunks vanish cleanly during retract
+    if (attacker === 0) state.p1 = out.newEnemy;
+    else state.p0 = out.newEnemy;
+    winceTimer[victim] = 0.65;
+
+    state.phase = 'ANIMATING';
+    activeAnim = {
+      type: 'RETRACT',
+      attacker,
+      analysis,
+      out,
+      startTime: performance.now(),
+      duration: 240
+    };
+    updateUI();
+  }
+
+  function onRetractComplete(anim) {
+    const { attacker, out } = anim;
+    if (attacker === 0) { state.p0 = out.newOwn; state.p1 = out.newEnemy; }
+    else { state.p1 = out.newOwn; state.p0 = out.newEnemy; }
+    activeAnim = null;
+
+    const nextTurn = 1 - attacker;
+    state.turn = nextTurn;
+    state.moveNum++;
+    state.seen.add(posKey(state.p0, state.p1, nextTurn));
+
+    const gen = generateLegalMoves(state.p0, state.p1, nextTurn, state.seen);
+    state.legalMoves = gen.moves;
+    state.emergency = gen.emergency;
+
+    if (gen.moves.length === 0) {
+      // Deadlock even with emergency +1 bounce -> biomass tiebreaker
+      if (state.p0.size > state.p1.size) {
+        finishGame(0, `Глухой пат — победа Левиафана по биомассе (${state.p0.size} против ${state.p1.size}).`);
+      } else if (state.p1.size > state.p0.size) {
+        finishGame(1, `Глухой пат — победа Сколопендры по биомассе (${state.p1.size} против ${state.p0.size}).`);
+      } else {
+        finishGame(-1, `Глухой пат при равной биомассе (${state.p0.size} : ${state.p1.size}) — ничья!`);
+      }
+      return;
+    }
+
+    state.phase = 'PLAY';
+    updateUI();
+    maybeScheduleAI();
+  }
+
+  function finishGame(winner, reason) {
+    state.phase = 'GAMEOVER';
+    state.winner = winner;
+    state.winReason = reason;
+    state.aiThinking = false;
+    updateUI();
+
+    const isGood = (prefs.mode === 'pvp') ? winner !== -1 : winner === 0;
+    SFX.win(isGood);
+
+    document.getElementById('goIcon').textContent = winner === -1 ? '⚖️' : (winner === 0 ? '🏆' : '🦂');
+    document.getElementById('goTitle').textContent =
+      winner === -1 ? 'Ничья!' : (winner === 0 ? 'Победа Левиафана!' : 'Победа Сколопендры!');
+    document.getElementById('goDesc').textContent = reason;
+    setTimeout(() => {
+      if (state && state.phase === 'GAMEOVER') {
+        document.getElementById('gameOverOverlay').classList.add('open');
+      }
+    }, 550);
+  }
+
+  function maybeScheduleAI() {
+    if (!state || state.phase !== 'PLAY' || prefs.mode === 'pvp' || state.turn !== 1) return;
+    state.aiThinking = true;
+    updateUI();
+    aiTimer = setTimeout(() => {
+      aiTimer = null;
+      if (!state || state.phase !== 'PLAY' || state.turn !== 1) return;
+      const depth = prefs.mode === 'novice' ? 1 : (prefs.mode === 'tactician' ? 2 : 3);
+      const noise = prefs.mode === 'novice' ? 8 : (prefs.mode === 'tactician' ? 1.5 : 0.2);
+      const res = findBestMove(state.p0, state.p1, 1, state.seen, depth, noise);
+      if (res && res.move) executeMove(res.move);
+    }, 340);
+  }
+
+  function requestHint() {
+    if (!state) return;
+    SFX.click();
+    if (state.phase === 'CHOOSE_SPLIT' && isHumanSplitVictim()) {
+      const best = findBestSplitChoice(state.pendingSplit, state.seen);
+      hintData = { type: 'split', splitIdx: best.idx, reason: best.reason };
+      hoverSplitIdx = best.idx;
+      updateUI();
+      return;
+    }
+    if (state.phase === 'PLAY' && isHumanTurn()) {
+      const best = findBestMove(state.p0, state.p1, state.turn, state.seen, 3, 0);
+      if (best && best.move) {
+        hintData = { type: 'move', move: best.move, reason: best.reason };
+        // Also lock onto recommended cell & direction for 1-tap convenience!
+        selectCellAndMove(best.move.startKey, best.move.dirIdx);
+        updateUI();
+      }
+    }
+  }
+
+  function selectCellAndMove(cellKey, preferDirIdx = -1) {
+    if (!state || state.phase !== 'PLAY') return;
+    const moves = state.legalMoves.filter(m => m.startKey === cellKey);
+    if (moves.length === 0) {
+      selectedCell = null;
+      cellMoves = [];
+      lockedMoveIdx = -1;
+      return;
+    }
+    selectedCell = cellKey;
+    cellMoves = moves.sort((a, b) => a.dirIdx - b.dirIdx);
+    if (preferDirIdx >= 0) {
+      const idx = cellMoves.findIndex(m => m.dirIdx === preferDirIdx);
+      lockedMoveIdx = idx >= 0 ? idx : 0;
+    } else {
+      lockedMoveIdx = 0;
+    }
+  }
+
+  function cycleLockedDir(delta) {
+    if (!selectedCell || cellMoves.length === 0) return;
+    lockedMoveIdx = (lockedMoveIdx + delta + cellMoves.length) % cellMoves.length;
+    SFX.click();
+    updateUI();
+  }
+
+  function getActivePreviewMove() {
+    if (selectedCell && lockedMoveIdx >= 0 && cellMoves[lockedMoveIdx]) {
+      return cellMoves[lockedMoveIdx];
+    }
+    return null;
+  }
+
+  /* =========================================================
+   * 6. CANVAS LAYOUT & COORDINATE TRANSFORMS
+   * ========================================================= */
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const arenaWrap = document.getElementById('arenaWrap');
+  let W = 360, H = 360, DPR = 1, hexR = 16, originX = 180, originY = 180;
+
+  function resizeCanvas() {
+    const rect = arenaWrap.getBoundingClientRect();
+    W = Math.max(200, rect.width);
+    H = Math.max(200, rect.height);
+    DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    // Fit R=5 pointy-top hex grid comfortably with margin
+    const maxHexW = (W - 24) / (SQRT3 * (2 * R + 1.15));
+    const maxHexH = (H - 24) / (1.5 * (2 * R) + 2.15);
+    hexR = Math.max(10, Math.min(maxHexW, maxHexH));
+    originX = W * 0.5;
+    originY = H * 0.5;
+  }
+
+  function axialToPixel(q, r) {
+    return {
+      x: originX + hexR * SQRT3 * (q + r * 0.5),
+      y: originY + hexR * 1.5 * r
+    };
+  }
+
+  function keyToPixel(k) {
+    const [q, r] = BOARD_COORDS.get(k);
+    return axialToPixel(q, r);
+  }
+
+  function compCenter(comp) {
+    let sx = 0, sy = 0;
+    for (const k of comp) {
+      const p = keyToPixel(k);
+      sx += p.x; sy += p.y;
+    }
+    return { x: sx / comp.size, y: sy / comp.size };
+  }
+
+  function pixelToHexKey(px, py) {
+    let bestK = null, bestD = hexR * 1.02;
+    for (const k of BOARD_KEYS) {
+      const p = keyToPixel(k);
+      const d = Math.hypot(px - p.x, py - p.y);
+      if (d < bestD) { bestD = d; bestK = k; }
+    }
+    return bestK;
+  }
+
+  /* =========================================================
+   * 7. PARTICLES & BIO-FLUID EFFECTS
+   * ========================================================= */
+  function spawnBioBurst(cellKey, ownerIdx, count = 9) {
+    const p = keyToPixel(cellKey);
+    const col = ownerIdx === 0 ? [20, 230, 210] : [255, 92, 60];
+    puddles.push({
+      x: p.x + (Math.random() - 0.5) * hexR * 0.3,
+      y: p.y + (Math.random() - 0.5) * hexR * 0.3,
+      r: hexR * (0.45 + Math.random() * 0.38),
+      col,
+      alpha: 0.42
+    });
+    if (puddles.length > 26) puddles.shift();
+
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 45 + Math.random() * 140;
+      particles.push({
+        x: p.x, y: p.y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        r: 2.2 + Math.random() * 3.8,
+        col,
+        life: 1.0,
+        decay: 1.4 + Math.random() * 1.1
+      });
+    }
+  }
+
+  function spawnBounceSparks(cellKey) {
+    const p = keyToPixel(cellKey);
+    for (let i = 0; i < 14; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 65 + Math.random() * 165;
+      sparks.push({
+        x: p.x, y: p.y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 1.0,
+        decay: 2.4 + Math.random() * 1.4
+      });
+    }
+  }
+
+  /* =========================================================
+   * 8. BIONIC 60 FPS RENDERER
+   * ========================================================= */
+  function traceHexPath(x, y, rad) {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 180) * (60 * i - 30);
+      const vx = x + rad * Math.cos(a);
+      const vy = y + rad * Math.sin(a);
+      if (i === 0) ctx.moveTo(vx, vy);
+      else ctx.lineTo(vx, vy);
+    }
+    ctx.closePath();
+  }
+
+  function drawBoard(now) {
+    const isLight = prefs.theme === 'light';
+    ctx.clearRect(0, 0, W, H);
+
+    // Soft ambient glow behind board
+    const grad = ctx.createRadialGradient(originX, originY, hexR, originX, originY, hexR * 10.5);
+    if (isLight) {
+      grad.addColorStop(0, 'rgba(255,255,255,0.65)');
+      grad.addColorStop(1, 'rgba(180,208,224,0.12)');
+    } else {
+      grad.addColorStop(0, 'rgba(16,44,72,0.55)');
+      grad.addColorStop(1, 'rgba(4,9,18,0)');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Puddles under grid lines
+    for (let i = puddles.length - 1; i >= 0; i--) {
+      const pd = puddles[i];
+      pd.alpha -= 0.00045;
+      if (pd.alpha <= 0.01) { puddles.splice(i, 1); continue; }
+      ctx.beginPath();
+      ctx.arc(pd.x, pd.y, pd.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${pd.col[0]},${pd.col[1]},${pd.col[2]},${pd.alpha * (isLight ? 0.55 : 0.7)})`;
+      ctx.fill();
+    }
+
+    // Hex grid
+    const cellFill = isLight ? 'rgba(255,255,255,0.72)' : 'rgba(13, 28, 46, 0.62)';
+    const cellStroke = isLight ? 'rgba(22, 74, 106, 0.14)' : 'rgba(72, 152, 198, 0.16)';
+    for (const k of BOARD_KEYS) {
+      const p = keyToPixel(k);
+      traceHexPath(p.x, p.y, hexR * 0.96);
+      ctx.fillStyle = cellFill;
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = cellStroke;
+      ctx.stroke();
+    }
+
+    // Active shooters subtle halo on human turn
+    if (state && state.phase === 'PLAY' && isHumanTurn()) {
+      const shooters = new Set(state.legalMoves.map(m => m.startKey));
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.005);
+      const col = state.turn === 0
+        ? (isLight ? `rgba(0,156,145,${0.25 + 0.25 * pulse})` : `rgba(20,230,210,${0.22 + 0.25 * pulse})`)
+        : (isLight ? `rgba(217,67,38,${0.25 + 0.25 * pulse})` : `rgba(255,92,60,${0.22 + 0.25 * pulse})`);
+      for (const sk of shooters) {
+        const p = keyToPixel(sk);
+        traceHexPath(p.x, p.y, hexR * 0.94);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = col;
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawOrganicCluster(cellSet, ownerIdx, now, dimAlpha = 1.0, splitOutlineColor = null) {
+    if (!cellSet || cellSet.size === 0) return;
+    const isLight = prefs.theme === 'light';
+    const breath = 1 + 0.028 * Math.sin(now * 0.0032 + ownerIdx * 2.1);
+    const baseRGB = ownerIdx === 0
+      ? (isLight ? [0, 158, 146] : [18, 224, 206])
+      : (isLight ? [218, 68, 38] : [255, 88, 58]);
+    const coreRGB = ownerIdx === 0
+      ? (isLight ? [130, 240, 232] : [142, 255, 246])
+      : (isLight ? [255, 195, 130] : [255, 198, 130]);
+
+    ctx.save();
+    ctx.globalAlpha = dimAlpha;
+
+    // 1. Connective organic bridges between adjacent cells
+    const arr = Array.from(cellSet);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = hexR * 1.18 * breath;
+    ctx.strokeStyle = `rgba(${baseRGB[0]},${baseRGB[1]},${baseRGB[2]},${isLight ? 0.85 : 0.88})`;
+    for (let i = 0; i < arr.length; i++) {
+      const k1 = arr[i];
+      const [q1, r1] = BOARD_COORDS.get(k1);
+      const p1 = axialToPixel(q1, r1);
+      for (let d = 0; d < 3; d++) {
+        const nk = keyOf(q1 + HEX_DIRS[d][0], r1 + HEX_DIRS[d][1]);
+        if (cellSet.has(nk)) {
+          const p2 = keyToPixel(nk);
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 2. Soft outer membrane blobs + inner luminous nucleus
+    for (const k of arr) {
+      const p = keyToPixel(k);
+      const r = hexR * 0.78 * breath;
+      // Glow
+      const g = ctx.createRadialGradient(p.x, p.y, r * 0.15, p.x, p.y, r * 1.18);
+      g.addColorStop(0, `rgba(${coreRGB[0]},${coreRGB[1]},${coreRGB[2]},0.95)`);
+      g.addColorStop(0.55, `rgba(${baseRGB[0]},${baseRGB[1]},${baseRGB[2]},0.92)`);
+      g.addColorStop(1, `rgba(${baseRGB[0]},${baseRGB[1]},${baseRGB[2]},0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r * 1.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tiny drifting organelle inside each cell
+      const [q, rC] = BOARD_COORDS.get(k);
+      const phase = (q * 1.7 + rC * 2.9);
+      const ox = p.x + Math.cos(now * 0.002 + phase) * hexR * 0.22;
+      const oy = p.y + Math.sin(now * 0.0024 + phase) * hexR * 0.22;
+      ctx.beginPath();
+      ctx.arc(ox, oy, hexR * 0.14, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.42)';
+      ctx.fill();
+    }
+
+    // 3. Pulsing veins with traveling bio-impulses
+    ctx.lineWidth = Math.max(1.5, hexR * 0.11);
+    for (let i = 0; i < arr.length; i++) {
+      const k1 = arr[i];
+      const [q1, r1] = BOARD_COORDS.get(k1);
+      const p1 = axialToPixel(q1, r1);
+      for (let d = 0; d < 3; d++) {
+        const nk = keyOf(q1 + HEX_DIRS[d][0], r1 + HEX_DIRS[d][1]);
+        if (cellSet.has(nk)) {
+          const p2 = keyToPixel(nk);
+          ctx.strokeStyle = `rgba(${coreRGB[0]},${coreRGB[1]},${coreRGB[2]},0.45)`;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+
+          // Traveling pulse dot
+          const t = ((now * 0.0009 + i * 0.23 + d * 0.37) % 1);
+          const ix = p1.x + (p2.x - p1.x) * t;
+          const iy = p1.y + (p2.y - p1.y) * t;
+          ctx.beginPath();
+          ctx.arc(ix, iy, Math.max(1.4, hexR * 0.09), 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.75)';
+          ctx.fill();
+        }
+      }
+    }
+
+    // 4. Split highlight border if in CHOOSE_SPLIT
+    if (splitOutlineColor) {
+      for (const k of arr) {
+        const p = keyToPixel(k);
+        traceHexPath(p.x, p.y, hexR * 0.92);
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = splitOutlineColor;
+        ctx.stroke();
+      }
+    }
+
+    // 5. Living Eyes (placed on most central cell of the cluster)
+    const center = compCenter(cellSet);
+    let headKey = arr[0], bestDist = 1e9;
+    for (const k of arr) {
+      const p = keyToPixel(k);
+      const d = Math.hypot(p.x - center.x, p.y - center.y);
+      if (d < bestDist) { bestDist = d; headKey = k; }
+    }
+    drawEyes(keyToPixel(headKey), ownerIdx, now);
+
+    ctx.restore();
+  }
+
+  function drawEyes(headPos, ownerIdx, now) {
+    // Determine look target
+    let tx = originX, ty = originY;
+    const preview = getActivePreviewMove();
+    if (preview && state && state.turn === ownerIdx) {
+      const last = keyToPixel(preview.path[preview.path.length - 1]);
+      tx = last.x; ty = last.y;
+    } else if (cursorWorld.active) {
+      tx = cursorWorld.x; ty = cursorWorld.y;
+    } else if (state) {
+      const foe = ownerIdx === 0 ? state.p1 : state.p0;
+      if (foe.size > 0) { const fc = compCenter(foe); tx = fc.x; ty = fc.y; }
+    }
+    const ang = Math.atan2(ty - headPos.y, tx - headPos.x);
+    const eyeSep = hexR * 0.28;
+    const eyeR = Math.max(3.2, hexR * 0.22);
+    const aiming = Boolean(preview && state && state.turn === ownerIdx);
+    const wincing = winceTimer[ownerIdx] > 0;
+    const blinking = blinkState[ownerIdx] > 0;
+
+    [-1, 1].forEach(side => {
+      const ex = headPos.x + Math.cos(ang + Math.PI * 0.5) * eyeSep * side * 0.72 + Math.cos(ang) * hexR * 0.1;
+      const ey = headPos.y + Math.sin(ang + Math.PI * 0.5) * eyeSep * side * 0.72 + Math.sin(ang) * hexR * 0.1;
+
+      if (wincing) {
+        ctx.strokeStyle = '#07131e';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ex - eyeR * 0.7, ey - eyeR * 0.5);
+        ctx.lineTo(ex + eyeR * 0.7, ey + eyeR * 0.5);
+        ctx.moveTo(ex + eyeR * 0.7, ey - eyeR * 0.5);
+        ctx.lineTo(ex - eyeR * 0.7, ey + eyeR * 0.5);
+        ctx.stroke();
+        return;
+      }
+
+      if (blinking) {
+        ctx.strokeStyle = 'rgba(10,20,32,0.8)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ex - eyeR * 0.85, ey);
+        ctx.lineTo(ex + eyeR * 0.85, ey);
+        ctx.stroke();
+        return;
+      }
+
+      // Sclera
+      ctx.beginPath();
+      ctx.arc(ex, ey, eyeR, 0, Math.PI * 2);
+      ctx.fillStyle = ownerIdx === 0 ? '#f4fdff' : '#fff8ec';
+      ctx.fill();
+
+      // Pupil (slit when aiming)
+      const px = ex + Math.cos(ang) * eyeR * 0.34;
+      const py = ey + Math.sin(ang) * eyeR * 0.34;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, aiming ? eyeR * 0.26 : eyeR * 0.45, eyeR * 0.56, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#08121d';
+      ctx.fill();
+      ctx.restore();
+
+      // Catchlight
+      ctx.beginPath();
+      ctx.arc(ex - eyeR * 0.28, ey - eyeR * 0.3, eyeR * 0.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+    });
+  }
+
+  function drawTentacleBlade(points, ownerIdx, alpha = 1.0, showBladeTip = true) {
+    if (points.length < 2) return;
+    const isLight = prefs.theme === 'light';
+    const col = ownerIdx === 0
+      ? (isLight ? '#009c91' : '#14e6d2')
+      : (isLight ? '#d94326' : '#ff5c3c');
+    const core = ownerIdx === 0 ? '#ccfff9' : '#ffe2b8';
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Outer muscular tentacle
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+    ctx.lineWidth = hexR * 0.48;
+    ctx.strokeStyle = col;
+    ctx.stroke();
+
+    // Inner bright sinew
+    ctx.lineWidth = hexR * 0.16;
+    ctx.strokeStyle = core;
+    ctx.stroke();
+
+    // Crescent Blade Tip
+    if (showBladeTip) {
+      const tip = points[points.length - 1];
+      const prev = points[points.length - 2];
+      const ang = Math.atan2(tip.y - prev.y, tip.x - prev.x);
+      const len = hexR * 0.85;
+      const wid = hexR * 0.42;
+
+      ctx.save();
+      ctx.translate(tip.x, tip.y);
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.moveTo(len * 0.65, 0);
+      ctx.quadraticCurveTo(0, -wid, -len * 0.55, -wid * 0.35);
+      ctx.quadraticCurveTo(-len * 0.18, 0, -len * 0.55, wid * 0.35);
+      ctx.quadraticCurveTo(0, wid, len * 0.65, 0);
+      ctx.closePath();
+      ctx.fillStyle = core;
+      ctx.fill();
+      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = col;
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawPreviewAndOverlays(now) {
+    if (!state) return;
+    const isLight = prefs.theme === 'light';
+
+    // 1. Advisor hollow golden start-cell ring (ALWAYS underneath clickable arrows)
+    if (hintData && hintData.type === 'move' && state.phase === 'PLAY') {
+      const hm = hintData.move;
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.007);
+      const sp = keyToPixel(hm.startKey);
+      traceHexPath(sp.x, sp.y, hexR * 0.98);
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = `rgba(251, 191, 36, ${0.65 + 0.35 * pulse})`;
+      ctx.stroke();
+
+      // Subtle dashed golden preview line if user is inspecting another move
+      const curPreview = getActivePreviewMove();
+      const sameMove = curPreview && curPreview.startKey === hm.startKey && curPreview.dirIdx === hm.dirIdx;
+      if (!sameMove) {
+        const pts = [sp, ...hm.path.map(keyToPixel)];
+        ctx.save();
+        ctx.setLineDash([5, 6]);
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.32)';
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 2. Active Aiming Preview (Tap-Lock-Strike)
+    const preview = getActivePreviewMove();
+    if (preview && state.phase === 'PLAY') {
+      const pts = [keyToPixel(preview.startKey), ...preview.path.map(keyToPixel)];
+
+      // Trajectory dashed line
+      ctx.save();
+      ctx.setLineDash([7, 5]);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = state.turn === 0
+        ? (isLight ? 'rgba(0,156,145,0.68)' : 'rgba(20,230,210,0.65)')
+        : (isLight ? 'rgba(217,67,38,0.68)' : 'rgba(255,92,60,0.65)');
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+      ctx.restore();
+
+      // Growth preview (green soft hex fills)
+      for (const gk of preview.keptDefault) {
+        const p = keyToPixel(gk);
+        traceHexPath(p.x, p.y, hexR * 0.72);
+        ctx.fillStyle = isLight ? 'rgba(16, 185, 129, 0.30)' : 'rgba(52, 211, 153, 0.28)';
+        ctx.fill();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = isLight ? '#059669' : '#34d399';
+        ctx.stroke();
+      }
+
+      // Direct hit preview (red X/ring)
+      for (const hk of preview.hitCells) {
+        const p = keyToPixel(hk);
+        traceHexPath(p.x, p.y, hexR * 0.88);
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.38)';
+        ctx.fill();
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = '#ef4444';
+        ctx.stroke();
+      }
+
+      // Cut-off cells (orange dashed border)
+      for (const ck of preview.cutCells) {
+        const p = keyToPixel(ck);
+        traceHexPath(p.x, p.y, hexR * 0.84);
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.30)';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#f59e0b';
+        ctx.stroke();
+      }
+
+      // Equal split preview (purple highlight)
+      if (preview.bestComps.length > 1) {
+        preview.bestComps.forEach((comp, idx) => {
+          const col = SPLIT_COLORS[idx % SPLIT_COLORS.length];
+          for (const k of comp) {
+            const p = keyToPixel(k);
+            traceHexPath(p.x, p.y, hexR * 0.86);
+            ctx.lineWidth = 2.2;
+            ctx.strokeStyle = col;
+            ctx.stroke();
+          }
+        });
+      }
+
+      // Bounce star markers
+      for (const bi of preview.bounceIndices) {
+        const bp = keyToPixel(preview.path[bi]);
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y, hexR * 0.34, 0, Math.PI * 2);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fill();
+      }
+    }
+
+    // 3. Clickable Direction Arrows around selectedCell (TOP LAYER for crystal clarity)
+    if (selectedCell && cellMoves.length > 0 && state.phase === 'PLAY') {
+      const sp = keyToPixel(selectedCell);
+      traceHexPath(sp.x, sp.y, hexR * 0.94);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      cellMoves.forEach((m, idx) => {
+        const firstP = keyToPixel(m.path[0]);
+        const ang = Math.atan2(firstP.y - sp.y, firstP.x - sp.x);
+        const isLocked = (idx === lockedMoveIdx);
+        const ax = sp.x + Math.cos(ang) * hexR * 1.15;
+        const ay = sp.y + Math.sin(ang) * hexR * 1.15;
+
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.arc(0, 0, isLocked ? hexR * 0.44 : hexR * 0.34, 0, Math.PI * 2);
+        ctx.fillStyle = isLocked
+          ? (state.turn === 0 ? '#14e6d2' : '#ff6b4a')
+          : (isLight ? 'rgba(15,34,51,0.75)' : 'rgba(15,30,50,0.88)');
+        ctx.fill();
+        ctx.lineWidth = isLocked ? 2.2 : 1.5;
+        ctx.strokeStyle = isLocked ? '#ffffff' : 'rgba(255,255,255,0.55)';
+        ctx.stroke();
+
+        // Arrow chevron
+        ctx.beginPath();
+        const s = isLocked ? hexR * 0.18 : hexR * 0.14;
+        ctx.moveTo(-s * 0.6, -s);
+        ctx.lineTo(s * 0.9, 0);
+        ctx.lineTo(-s * 0.6, s);
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = isLocked ? '#04131c' : '#ffffff';
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    // 4. CHOOSE_SPLIT Frozen Slash + Component Letters + Retreat Preview
+    if (state.phase === 'CHOOSE_SPLIT' && state.pendingSplit) {
+      const { attacker, analysis } = state.pendingSplit;
+      const pts = [keyToPixel(analysis.startKey), ...analysis.path.map(keyToPixel)];
+      drawTentacleBlade(pts, attacker, 0.85, true);
+
+      // Scar markers on destroyed cells
+      for (const hk of analysis.hitCells) {
+        const p = keyToPixel(hk);
+        ctx.strokeStyle = 'rgba(239,68,68,0.6)';
+        ctx.lineWidth = 2;
+        const r = hexR * 0.28;
+        ctx.beginPath();
+        ctx.moveTo(p.x - r, p.y - r); ctx.lineTo(p.x + r, p.y + r);
+        ctx.moveTo(p.x + r, p.y - r); ctx.lineTo(p.x - r, p.y + r);
+        ctx.stroke();
+      }
+
+      // Retreat preview for hovered/recommended component
+      if (hoverSplitIdx >= 0 && analysis.bestComps[hoverSplitIdx]) {
+        const kept = computeRetreat(analysis.path, analysis.bestComps[hoverSplitIdx]);
+        for (const gk of kept) {
+          const p = keyToPixel(gk);
+          traceHexPath(p.x, p.y, hexR * 0.64);
+          ctx.fillStyle = 'rgba(251,191,36,0.22)';
+          ctx.fill();
+        }
+      }
+
+      // Component labels (A, Б, ...)
+      analysis.bestComps.forEach((comp, idx) => {
+        const c = compCenter(comp);
+        const col = SPLIT_COLORS[idx % SPLIT_COLORS.length];
+        const isRec = hintData && hintData.type === 'split' && hintData.splitIdx === idx;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, hexR * 0.46, 0, Math.PI * 2);
+        ctx.fillStyle = isRec ? '#fbbf24' : col;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+        ctx.fillStyle = '#07131e';
+        ctx.font = `900 ${Math.round(hexR * 0.56)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(SPLIT_LABELS[idx] || String(idx + 1), c.x, c.y + 0.5);
+      });
+    }
+  }
+
+  function updateAndDrawAnimations(now, dt) {
+    if (activeAnim) {
+      const elapsed = now - activeAnim.startTime;
+      const t = Math.min(1, elapsed / activeAnim.duration);
+
+      if (activeAnim.type === 'STRIKE') {
+        const { attacker, analysis } = activeAnim;
+        const victim = 1 - attacker;
+        const fullPts = [keyToPixel(analysis.startKey), ...analysis.path.map(keyToPixel)];
+        const segTotal = fullPts.length - 1;
+        const pos = t * segTotal;
+        const idx = Math.floor(pos);
+        const frac = pos - idx;
+
+        // Trigger bounce sound & sparks
+        for (const bi of analysis.bounceIndices) {
+          if (pos >= bi + 1 && !activeAnim.triggeredBounces.has(bi)) {
+            activeAnim.triggeredBounces.add(bi);
+            SFX.bounce();
+            spawnBounceSparks(analysis.path[bi]);
+          }
+        }
+        // Trigger bio-slice bursts exactly as blade crosses enemy cells
+        for (let i = 0; i < analysis.path.length; i++) {
+          if (pos >= i + 0.85) {
+            const k = analysis.path[i];
+            if (analysis.hitCells.includes(k) && !activeAnim.slicedCells.has(k)) {
+              activeAnim.slicedCells.add(k);
+              SFX.slice();
+              spawnBioBurst(k, victim, 10);
+              winceTimer[victim] = 0.45;
+            }
+          }
+        }
+
+        const drawPts = fullPts.slice(0, idx + 1);
+        if (idx < segTotal) {
+          drawPts.push({
+            x: fullPts[idx].x + (fullPts[idx + 1].x - fullPts[idx].x) * frac,
+            y: fullPts[idx].y + (fullPts[idx + 1].y - fullPts[idx].y) * frac
+          });
+        }
+        drawTentacleBlade(drawPts, attacker, 1.0, true);
+        if (t >= 1) onStrikeComplete(activeAnim);
+      } else if (activeAnim.type === 'RETRACT') {
+        const { attacker, analysis, out } = activeAnim;
+        const fullPts = [keyToPixel(analysis.startKey), ...analysis.path.map(keyToPixel)];
+        const targetCount = out.kept.length + 1;
+        const curCount = fullPts.length - t * (fullPts.length - targetCount);
+        const whole = Math.max(1, Math.floor(curCount));
+        const frac = curCount - whole;
+        const drawPts = fullPts.slice(0, whole);
+        if (whole < fullPts.length && frac > 0.01) {
+          drawPts.push({
+            x: fullPts[whole - 1].x + (fullPts[whole].x - fullPts[whole - 1].x) * frac,
+            y: fullPts[whole - 1].y + (fullPts[whole].y - fullPts[whole - 1].y) * frac
+          });
+        }
+        if (drawPts.length >= 2) drawTentacleBlade(drawPts, attacker, 0.95, false);
+        if (t >= 1) onRetractComplete(activeAnim);
+      }
+    }
+
+    // Update & draw bio-fluid droplets
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.93; p.vy *= 0.93;
+      p.life -= p.decay * dt;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${p.col[0]},${p.col[1]},${p.col[2]},${p.life})`;
+      ctx.fill();
+    }
+
+    // Update & draw ricochet sparks
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.vx *= 0.91; s.vy *= 0.91;
+      s.life -= s.decay * dt;
+      if (s.life <= 0) { sparks.splice(i, 1); continue; }
+      ctx.strokeStyle = `rgba(255,235,140,${s.life})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x - s.vx * 0.03, s.y - s.vy * 0.03);
+      ctx.stroke();
+    }
+  }
+
+  let lastFrame = performance.now();
+  function renderLoop(now) {
+    const dt = Math.min(0.05, (now - lastFrame) / 1000);
+    lastFrame = now;
+
+    for (let i = 0; i < 2; i++) {
+      if (winceTimer[i] > 0) winceTimer[i] = Math.max(0, winceTimer[i] - dt);
+      if (blinkState[i] > 0) blinkState[i] = Math.max(0, blinkState[i] - dt);
+      else {
+        nextBlink[i] -= dt;
+        if (nextBlink[i] <= 0) {
+          blinkState[i] = 0.13;
+          nextBlink[i] = 2.6 + Math.random() * 3.8;
+        }
+      }
+    }
+
+    drawBoard(now);
+
+    if (state) {
+      if (state.phase === 'CHOOSE_SPLIT' && state.pendingSplit) {
+        const { attacker, analysis } = state.pendingSplit;
+        const victim = 1 - attacker;
+        // Draw attacker whole
+        drawOrganicCluster(attacker === 0 ? state.p0 : state.p1, attacker, now, 1.0);
+        // Draw separated equal components of victim
+        analysis.bestComps.forEach((comp, idx) => {
+          const dim = (hoverSplitIdx >= 0 && hoverSplitIdx !== idx) ? 0.35 : 1.0;
+          const isRec = hintData && hintData.type === 'split' && hintData.splitIdx === idx;
+          const outline = isRec ? '#fbbf24' : SPLIT_COLORS[idx % SPLIT_COLORS.length];
+          drawOrganicCluster(comp, victim, now, dim, outline);
+        });
+      } else {
+        // During strike animation, hide already-sliced enemy cells live!
+        let p0View = state.p0;
+        let p1View = state.p1;
+        if (activeAnim && activeAnim.type === 'STRIKE' && activeAnim.slicedCells.size > 0) {
+          if (activeAnim.attacker === 0) {
+            p1View = new Set([...state.p1].filter(k => !activeAnim.slicedCells.has(k)));
+          } else {
+            p0View = new Set([...state.p0].filter(k => !activeAnim.slicedCells.has(k)));
+          }
+        }
+        drawOrganicCluster(p0View, 0, now);
+        drawOrganicCluster(p1View, 1, now);
+      }
+
+      drawPreviewAndOverlays(now);
+      updateAndDrawAnimations(now, dt);
+    }
+
+    requestAnimationFrame(renderLoop);
+  }
+
+  /* =========================================================
+   * 9. POINTER / TOUCH INPUT (TAP-LOCK-STRIKE + DRAG-TO-AIM)
+   * ========================================================= */
+  function getCanvasCoords(ev) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+  }
+
+  function hitTestArrow(px, py) {
+    if (!selectedCell || cellMoves.length === 0) return -1;
+    const sp = keyToPixel(selectedCell);
+    for (let idx = 0; idx < cellMoves.length; idx++) {
+      const m = cellMoves[idx];
+      const fp = keyToPixel(m.path[0]);
+      const ang = Math.atan2(fp.y - sp.y, fp.x - sp.x);
+      const ax = sp.x + Math.cos(ang) * hexR * 1.15;
+      const ay = sp.y + Math.sin(ang) * hexR * 1.15;
+      if (Math.hypot(px - ax, py - ay) <= hexR * 0.62) return idx;
+    }
+    return -1;
+  }
+
+  function hitTestSplitComp(px, py) {
+    if (!state || state.phase !== 'CHOOSE_SPLIT' || !state.pendingSplit) return -1;
+    const hk = pixelToHexKey(px, py);
+    if (!hk) return -1;
+    const comps = state.pendingSplit.analysis.bestComps;
+    for (let i = 0; i < comps.length; i++) {
+      if (comps[i].has(hk)) return i;
+    }
+    return -1;
+  }
+
+  canvas.addEventListener('pointerdown', (ev) => {
+    wakeAudio();
+    if (!state) return;
+    const pos = getCanvasCoords(ev);
+    cursorWorld = { x: pos.x, y: pos.y, active: true };
+
+    // 1. ALWAYS handle CHOOSE_SPLIT first (never blocked by AI check!)
+    if (state.phase === 'CHOOSE_SPLIT' && isHumanSplitVictim()) {
+      const ci = hitTestSplitComp(pos.x, pos.y);
+      if (ci >= 0) {
+        chooseSplitComponent(ci);
+      }
+      return;
+    }
+
+    if (state.phase !== 'PLAY' || !isHumanTurn()) return;
+
+    // 2. Check arrow tap (if already locked on this arrow -> strike immediately!)
+    const aIdx = hitTestArrow(pos.x, pos.y);
+    if (aIdx >= 0) {
+      if (aIdx === lockedMoveIdx) {
+        executeMove(cellMoves[aIdx]);
+      } else {
+        lockedMoveIdx = aIdx;
+        SFX.click();
+        updateUI();
+      }
+      return;
+    }
+
+    // 3. Check own shooter cell tap / start drag-to-aim
+    const hk = pixelToHexKey(pos.x, pos.y);
+    const own = state.turn === 0 ? state.p0 : state.p1;
+    if (hk && own.has(hk)) {
+      const movesFromCell = state.legalMoves.filter(m => m.startKey === hk);
+      if (movesFromCell.length > 0) {
+        pointerDown = true;
+        dragStartCell = hk;
+        dragStartPos = pos;
+        dragMoved = false;
+        selectCellAndMove(hk);
+        SFX.click();
+        updateUI();
+        return;
+      }
+    }
+
+    // 4. Tap empty space -> unlock aim
+    if (selectedCell) {
+      selectedCell = null;
+      cellMoves = [];
+      lockedMoveIdx = -1;
+      updateUI();
+    }
+  });
+
+  canvas.addEventListener('pointermove', (ev) => {
+    const pos = getCanvasCoords(ev);
+    cursorWorld = { x: pos.x, y: pos.y, active: true };
+
+    if (state && state.phase === 'CHOOSE_SPLIT' && isHumanSplitVictim()) {
+      const ci = hitTestSplitComp(pos.x, pos.y);
+      if (ci !== hoverSplitIdx) hoverSplitIdx = ci;
+      return;
+    }
+
+    // Drag-to-aim on mobile & desktop: swipe away from selected cell to pick nearest legal direction
+    if (pointerDown && dragStartCell && cellMoves.length > 0) {
+      const sp = keyToPixel(dragStartCell);
+      const dx = pos.x - sp.x;
+      const dy = pos.y - sp.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > hexR * 0.72) {
+        dragMoved = true;
+        const aimAng = Math.atan2(dy, dx);
+        let bestIdx = lockedMoveIdx, bestDiff = 1e9;
+        cellMoves.forEach((m, idx) => {
+          const fp = keyToPixel(m.path[0]);
+          const mAng = Math.atan2(fp.y - sp.y, fp.x - sp.x);
+          let diff = Math.abs(aimAng - mAng);
+          if (diff > Math.PI) diff = 2 * Math.PI - diff;
+          if (diff < bestDiff) { bestDiff = diff; bestIdx = idx; }
+        });
+        if (bestIdx !== lockedMoveIdx) {
+          lockedMoveIdx = bestIdx;
+          SFX.click();
+          updateUI();
+        }
+      }
+    }
+  });
+
+  const endPointer = () => {
+    pointerDown = false;
+    dragStartCell = null;
+    dragStartPos = null;
+    dragMoved = false;
+  };
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('pointerleave', () => {
+    cursorWorld.active = false;
+    endPointer();
+  });
+
+  /* =========================================================
+   * 10. UI RENDERING & CONTROLS
+   * ========================================================= */
+  function updateUI() {
+    if (!state) return;
+
+    const pill0 = document.getElementById('pill0');
+    const pill1 = document.getElementById('pill1');
+    const score0 = document.getElementById('score0');
+    const score1 = document.getElementById('score1');
+    const statusMain = document.getElementById('statusMain');
+    const statusSub = document.getElementById('statusSub');
+    const emergBadge = document.getElementById('emergBadge');
+
+    if (state.phase === 'CHOOSE_SPLIT' && state.pendingSplit) {
+      const { attacker, analysis } = state.pendingSplit;
+      const victim = 1 - attacker;
+      const splitStr = analysis.bestComps.map(c => c.size).join('+');
+      score0.textContent = victim === 0 ? splitStr : String(state.p0.size);
+      score1.textContent = victim === 1 ? splitStr : String(state.p1.size);
+      pill0.classList.toggle('active', victim === 0);
+      pill1.classList.toggle('active', victim === 1);
+      statusMain.textContent = `Рассечение ${victim === 0 ? 'Левиафана' : 'Сколопендры'}!`;
+      statusSub.textContent = 'Выберите часть, которую сохранить';
+      emergBadge.style.display = 'none';
+    } else {
+      score0.textContent = String(state.p0.size);
+      score1.textContent = String(state.p1.size);
+      pill0.classList.toggle('active', state.turn === 0 && state.phase !== 'GAMEOVER');
+      pill1.classList.toggle('active', state.turn === 1 && state.phase !== 'GAMEOVER');
+
+      if (state.phase === 'GAMEOVER') {
+        statusMain.textContent = state.winner === -1 ? 'Ничья' : (state.winner === 0 ? 'Победа Левиафана' : 'Победа Сколопендры');
+        statusSub.textContent = `Партия завершена (ход ${state.moveNum})`;
+        emergBadge.style.display = 'none';
+      } else if (state.aiThinking) {
+        statusMain.textContent = 'Ход Сколопендры';
+        statusSub.textContent = 'ИИ просчитывает удар...';
+        emergBadge.style.display = state.emergency ? 'inline-block' : 'none';
+      } else {
+        const who = state.turn === 0 ? 'Левиафана' : 'Сколопендры';
+        statusMain.textContent = `Ход ${who}`;
+        const prev = getActivePreviewMove();
+        if (prev) {
+          const dmg = prev.hitCells.length + prev.cutCells.length;
+          const bStr = prev.bounces === 0 ? 'прямой' : (prev.bounces === 1 ? '1 рикошет' : '2 рикошета');
+          statusSub.textContent = prev.instantWin
+            ? `⚡ Победный удар! (${bStr})`
+            : `Урон −${dmg} • Рост +${prev.keptDefault.length} (${bStr})`;
+        } else {
+          statusSub.textContent = 'Тапните светящуюся клетку';
+        }
+        emergBadge.style.display = state.emergency ? 'inline-block' : 'none';
+      }
+    }
+
+    // Advisor Strip
+    const advStrip = document.getElementById('advisorStrip');
+    const advText = document.getElementById('advisorText');
+    if (hintData && (state.phase === 'PLAY' || state.phase === 'CHOOSE_SPLIT')) {
+      advText.innerHTML = `<b>★ Совет:</b> ${hintData.reason}`;
+      advStrip.classList.add('show');
+    } else {
+      advStrip.classList.remove('show');
+    }
+
+    // Bottom Bar (Context-sensitive, thumb-friendly)
+    const bar = document.getElementById('bottomBar');
+    bar.innerHTML = '';
+
+    if (state.phase === 'CHOOSE_SPLIT' && isHumanSplitVictim()) {
+      const comps = state.pendingSplit.analysis.bestComps;
+      comps.forEach((comp, idx) => {
+        const b = document.createElement('button');
+        const isRec = hintData && hintData.type === 'split' && hintData.splitIdx === idx;
+        b.className = 'btn btn-split' + (isRec ? ' recommended' : '');
+        b.style.borderColor = isRec ? 'var(--gold)' : SPLIT_COLORS[idx % SPLIT_COLORS.length];
+        b.textContent = `${isRec ? '★ ' : ''}Часть ${SPLIT_LABELS[idx] || idx + 1} (${comp.size} кл.)`;
+        b.onmouseenter = () => { hoverSplitIdx = idx; };
+        b.onmouseleave = () => { hoverSplitIdx = -1; };
+        b.onclick = () => chooseSplitComponent(idx);
+        bar.appendChild(b);
+      });
+      const hBtn = document.createElement('button');
+      hBtn.className = 'btn btn-gold';
+      hBtn.textContent = '💡';
+      hBtn.title = 'Совет';
+      hBtn.onclick = requestHint;
+      bar.appendChild(hBtn);
+    } else if (state.phase === 'PLAY' && isHumanTurn() && selectedCell && cellMoves.length > 0) {
+      // Mobile Tap-Lock-Strike bar
+      if (cellMoves.length > 1) {
+        const prevB = document.createElement('button');
+        prevB.className = 'btn btn-nav';
+        prevB.textContent = '◀';
+        prevB.onclick = () => cycleLockedDir(-1);
+        bar.appendChild(prevB);
+      }
+
+      const strikeB = document.createElement('button');
+      strikeB.className = 'btn btn-strike' + (state.turn === 1 ? ' p1-turn' : '');
+      strikeB.textContent = '⚔ Ударить';
+      strikeB.onclick = () => {
+        const m = getActivePreviewMove();
+        if (m) executeMove(m);
+      };
+      bar.appendChild(strikeB);
+
+      if (cellMoves.length > 1) {
+        const nextB = document.createElement('button');
+        nextB.className = 'btn btn-nav';
+        nextB.textContent = '▶';
+        nextB.onclick = () => cycleLockedDir(1);
+        bar.appendChild(nextB);
+      }
+
+      const cancelB = document.createElement('button');
+      cancelB.className = 'btn btn-nav';
+      cancelB.textContent = '✕';
+      cancelB.onclick = () => {
+        selectedCell = null; cellMoves = []; lockedMoveIdx = -1;
+        SFX.click();
+        updateUI();
+      };
+      bar.appendChild(cancelB);
+    } else {
+      // Minimal default bar
+      const hintB = document.createElement('button');
+      hintB.className = 'btn btn-gold';
+      hintB.textContent = '💡 Совет';
+      hintB.disabled = !isHumanTurn();
+      hintB.onclick = requestHint;
+      bar.appendChild(hintB);
+
+      const undoB = document.createElement('button');
+      undoB.className = 'btn';
+      undoB.textContent = '↶ Отмена';
+      undoB.disabled = historyStack.length === 0 || !!activeAnim;
+      undoB.onclick = undoMove;
+      bar.appendChild(undoB);
+
+      const newB = document.createElement('button');
+      newB.className = 'btn';
+      newB.textContent = '↻ Новая';
+      newB.onclick = () => { SFX.click(); startNewGame(true); };
+      bar.appendChild(newB);
+    }
+  }
+
+  function syncMenuUI() {
+    document.querySelectorAll('#modeGrid .seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === prefs.mode);
+    });
+    document.querySelectorAll('#themeGrid .seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.themeVal === prefs.theme);
+    });
+    document.getElementById('btnSfxToggle').textContent = prefs.sfx ? 'ВКЛ' : 'ВЫКЛ';
+    document.getElementById('btnMusicToggle').textContent = prefs.music ? 'ВКЛ' : 'ВЫКЛ';
+    document.getElementById('musicVol').value = Math.round(prefs.musicVol * 100);
+    document.getElementById('eqBars').classList.toggle('playing', prefs.music && Music.started);
+
+    const startBtn = document.getElementById('btnStartResume');
+    const newMenuBtn = document.getElementById('btnNewFromMenu');
+    if (gameStarted && state && state.phase !== 'GAMEOVER') {
+      startBtn.textContent = '▶ Продолжить';
+      newMenuBtn.style.display = 'inline-flex';
+    } else {
+      startBtn.textContent = '▶ Начать игру';
+      newMenuBtn.style.display = 'none';
+    }
+  }
+
+  function closeAllOverlays() {
+    document.getElementById('menuOverlay').classList.remove('open');
+    document.getElementById('rulesOverlay').classList.remove('open');
+    document.getElementById('gameOverOverlay').classList.remove('open');
+  }
+
+  function openMenu() {
+    syncMenuUI();
+    document.getElementById('menuOverlay').classList.add('open');
+  }
+
+  /* =========================================================
+   * 11. EVENT LISTENERS & ANDROID CAPACITOR BACK BUTTON
+   * ========================================================= */
+  document.getElementById('btnMenu').onclick = () => { wakeAudio(); SFX.click(); openMenu(); };
+
+  document.getElementById('btnStartResume').onclick = () => {
+    wakeAudio(); SFX.click();
+    if (!gameStarted || !state || state.phase === 'GAMEOVER') startNewGame(true);
+    else { closeAllOverlays(); updateUI(); maybeScheduleAI(); }
+  };
+
+  document.getElementById('btnNewFromMenu').onclick = () => {
+    wakeAudio(); SFX.click(); startNewGame(true);
+  };
+
+  document.getElementById('btnOpenRules').onclick = () => {
+    SFX.click();
+    document.getElementById('rulesOverlay').classList.add('open');
+  };
+  document.getElementById('btnCloseRules').onclick = () => {
+    SFX.click();
+    document.getElementById('rulesOverlay').classList.remove('open');
+  };
+
+  document.getElementById('btnPlayAgain').onclick = () => {
+    wakeAudio(); SFX.click(); startNewGame(true);
+  };
+  document.getElementById('btnGoMenu').onclick = () => {
+    SFX.click(); closeAllOverlays(); openMenu();
+  };
+
+  document.getElementById('btnApplyHint').onclick = () => {
+    if (!hintData) return;
+    if (hintData.type === 'split' && state.phase === 'CHOOSE_SPLIT') {
+      chooseSplitComponent(hintData.splitIdx);
+    } else if (hintData.type === 'move' && state.phase === 'PLAY' && isHumanTurn()) {
+      executeMove(hintData.move);
+    }
+  };
+  document.getElementById('btnCloseHint').onclick = () => {
+    hintData = null;
+    SFX.click();
+    updateUI();
+  };
+
+  document.querySelectorAll('#modeGrid .seg-btn').forEach(b => {
+    b.onclick = () => {
+      wakeAudio(); SFX.click();
+      prefs.mode = b.dataset.mode;
+      savePrefs();
+      syncMenuUI();
+    };
+  });
+
+  document.querySelectorAll('#themeGrid .seg-btn').forEach(b => {
+    b.onclick = () => {
+      wakeAudio(); SFX.click();
+      applyTheme(b.dataset.themeVal);
+    };
+  });
+
+  document.getElementById('btnSfxToggle').onclick = () => {
+    wakeAudio();
+    prefs.sfx = !prefs.sfx;
+    savePrefs();
+    if (prefs.sfx) SFX.click();
+    syncMenuUI();
+  };
+
+  document.getElementById('btnMusicToggle').onclick = () => {
+    wakeAudio();
+    prefs.music = !prefs.music;
+    savePrefs();
+    if (prefs.music) Music.start();
+    else Music.stop();
+    syncMenuUI();
+  };
+
+  document.getElementById('musicVol').oninput = (ev) => {
+    prefs.musicVol = Number(ev.target.value) / 100;
+    savePrefs();
+    Music.applyVolume();
+  };
+
+  // Capacitor Android Hardware Back Button
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+    window.Capacitor.Plugins.App.addListener('backButton', () => {
+      const rules = document.getElementById('rulesOverlay');
+      const menu = document.getElementById('menuOverlay');
+      const go = document.getElementById('gameOverOverlay');
+      if (rules.classList.contains('open')) {
+        rules.classList.remove('open');
+      } else if (go.classList.contains('open')) {
+        go.classList.remove('open');
+        openMenu();
+      } else if (menu.classList.contains('open')) {
+        if (gameStarted && state && state.phase !== 'GAMEOVER') {
+          menu.classList.remove('open');
+        } else {
+          window.Capacitor.Plugins.App.exitApp();
+        }
+      } else if (selectedCell) {
+        selectedCell = null; cellMoves = []; lockedMoveIdx = -1;
+        updateUI();
+      } else {
+        openMenu();
+      }
+    });
+  }
+
+  window.addEventListener('resize', resizeCanvas);
+
+  // Boot
+  applyTheme(prefs.theme);
+  resizeCanvas();
+  state = createFreshState();
+  syncMenuUI();
+  updateUI();
+  requestAnimationFrame(renderLoop);
+})();
+</script>
+</body>
+</html>

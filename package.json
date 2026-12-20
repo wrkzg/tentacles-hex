@@ -1,0 +1,20 @@
+{
+  "name": "tentacles-hex-bionic",
+  "version": "1.0.0",
+  "description": "Щупальца: Бионика — гекс-стратегия (Android Capacitor)",
+  "private": true,
+  "scripts": {
+    "android:init": "npx cap add android",
+    "android:sync": "npx cap sync android",
+    "assets": "npx capacitor-assets generate --android --iconBackgroundColor '#060d18' --splashBackgroundColor '#060d18'"
+  },
+  "dependencies": {
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/core": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0"
+  }
+}

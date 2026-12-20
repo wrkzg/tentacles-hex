@@ -1,0 +1,16 @@
+{
+  "appId": "com.bionic.tentacleshex",
+  "appName": "Щупальца: Бионика",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#060d18",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 900,
+      "backgroundColor": "#060d18",
+      "showSpinner": false
+    }
+  }
+}

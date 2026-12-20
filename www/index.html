@@ -1666,7 +1666,7 @@
   }
 
   function pixelToHexKey(px, py) {
-    let bestK = null, bestD = hexR * 1.02;
+    let bestK = null, bestD = hexR * 1.18;
     for (const k of BOARD_KEYS) {
       const p = keyToPixel(k);
       const d = Math.hypot(px - p.x, py - p.y);
@@ -2232,16 +2232,19 @@
 
   function updateAndDrawAnimations(now, dt) {
     if (activeAnim) {
-      const elapsed = now - activeAnim.startTime;
-      const t = Math.min(1, elapsed / activeAnim.duration);
+      if (activeAnim.startTime == null || now < activeAnim.startTime) {
+        activeAnim.startTime = now;
+      }
+      const elapsed = Math.max(0, now - activeAnim.startTime);
+      const t = Math.max(0, Math.min(1, elapsed / activeAnim.duration));
 
       if (activeAnim.type === 'STRIKE') {
         const { attacker, analysis } = activeAnim;
         const victim = 1 - attacker;
         const fullPts = [keyToPixel(analysis.startKey), ...analysis.path.map(keyToPixel)];
         const segTotal = fullPts.length - 1;
-        const pos = t * segTotal;
-        const idx = Math.floor(pos);
+        const pos = Math.max(0, Math.min(segTotal, t * segTotal));
+        const idx = Math.min(segTotal, Math.floor(pos));
         const frac = pos - idx;
 
         // Trigger bounce sound & sparks
@@ -2326,7 +2329,12 @@
 
   let lastFrame = performance.now();
   function renderLoop(now) {
-    const dt = Math.min(0.05, (now - lastFrame) / 1000);
+    requestAnimationFrame(renderLoop);
+    const rect = arenaWrap.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0 && (Math.abs(rect.width - W) > 1 || Math.abs(rect.height - H) > 1)) {
+      resizeCanvas();
+    }
+    const dt = Math.max(0, Math.min(0.05, (now - lastFrame) / 1000));
     lastFrame = now;
 
     for (let i = 0; i < 2; i++) {
@@ -2375,15 +2383,20 @@
       updateAndDrawAnimations(now, dt);
     }
 
-    requestAnimationFrame(renderLoop);
+    // requestAnimationFrame(renderLoop);
   }
 
   /* =========================================================
    * 9. POINTER / TOUCH INPUT (TAP-LOCK-STRIKE + DRAG-TO-AIM)
    * ========================================================= */
-  function getCanvasCoords(ev) {
+function getCanvasCoords(ev) {
     const rect = canvas.getBoundingClientRect();
-    return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+    const scaleX = rect.width > 0 ? (W / rect.width) : 1;
+    const scaleY = rect.height > 0 ? (H / rect.height) : 1;
+    return {
+      x: (ev.clientX - rect.left) * scaleX,
+      y: (ev.clientY - rect.top) * scaleY
+    };
   }
 
   function hitTestArrow(px, py) {

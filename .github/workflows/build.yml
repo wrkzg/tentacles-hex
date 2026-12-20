@@ -1,0 +1,74 @@
+name: Build Android APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Configure portrait lock and vibration permission
+        run: |
+          python3 - <<'EOF'
+          path = "android/app/src/main/AndroidManifest.xml"
+          with open(path, "r", encoding="utf-8") as f:
+              xml = f.read()
+          nl = "\n"
+          if 'android.permission.VIBRATE' not in xml:
+              xml = xml.replace(
+                  '<uses-permission android:name="android.permission.INTERNET" />',
+                  '<uses-permission android:name="android.permission.INTERNET" />' + nl + '    <uses-permission android:name="android.permission.VIBRATE" />'
+              )
+          if 'android:screenOrientation=' not in xml:
+              xml = xml.replace(
+                  '<activity',
+                  '<activity' + nl + '            android:screenOrientation="portrait"',
+                  1
+              )
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(xml)
+          EOF
+
+      - name: Generate Android icons and splash screen
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#060d18' --splashBackgroundColor '#060d18'
+
+      - name: Sync Capacitor web assets
+        run: npx cap sync android
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Prepare APK filename
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk TentaclesHex-Bionic.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TentaclesHex-Bionic-APK
+          path: TentaclesHex-Bionic.apk
+          retention-days: 30

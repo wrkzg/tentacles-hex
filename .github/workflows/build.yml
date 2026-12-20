@@ -29,9 +29,12 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
-      - name: Configure portrait lock and vibration permission
+      - name: Configure portrait lock, vibration, and RU/EN launcher name
         run: |
           python3 - <<'EOF'
+          import os
+
+          # 1. AndroidManifest: portrait lock & vibration
           path = "android/app/src/main/AndroidManifest.xml"
           with open(path, "r", encoding="utf-8") as f:
               xml = f.read()
@@ -49,6 +52,19 @@ jobs:
               )
           with open(path, "w", encoding="utf-8") as f:
               f.write(xml)
+
+          # 2. Russian app launcher name (default values/strings.xml is English "Tentacles: Bionics")
+          ru_dir = "android/app/src/main/res/values-ru"
+          os.makedirs(ru_dir, exist_ok=True)
+          ru_strings = (
+              '<?xml version="1.0" encoding="utf-8"?>' + nl +
+              '<resources>' + nl +
+              '    <string name="app_name">Щупальца: Бионика</string>' + nl +
+              '    <string name="title_activity_main">Щупальца: Бионика</string>' + nl +
+              '</resources>' + nl
+          )
+          with open(os.path.join(ru_dir, "strings.xml"), "w", encoding="utf-8") as f:
+              f.write(ru_strings)
           EOF
 
       - name: Generate Android icons and splash screen
